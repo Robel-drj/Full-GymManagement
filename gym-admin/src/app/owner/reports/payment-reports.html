@@ -1,0 +1,208 @@
+<main class="reports-page">
+  <div class="page-shell">
+    <!-- Header -->
+    <header class="page-heading">
+      <div class="heading-info">
+        <div class="brand-badge">
+          <span class="pulse-dot"></span>
+          FINANCIAL ANALYTICS
+        </div>
+        <h1>Payment reports</h1>
+        <p class="subtitle">Track collections, daily revenue trends, and transaction logs.</p>
+      </div>
+
+      @if (report(); as data) {
+        <div class="range-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+          <span>{{ data.from }} to {{ data.to }} · Ethiopia time</span>
+        </div>
+      }
+    </header>
+
+    <!-- Date Range Filter -->
+    <form class="panel filters" #dateForm="ngForm" (ngSubmit)="applyDates()">
+      <div class="filters-grid">
+        <label class="field-group">
+          <span>From</span>
+          <input type="date" name="from" [(ngModel)]="from" required />
+        </label>
+
+        <label class="field-group">
+          <span>To</span>
+          <input type="date" name="to" [(ngModel)]="to" required />
+        </label>
+
+        <button
+          type="submit"
+          class="btn-primary btn-apply"
+          [disabled]="dateForm.invalid || loading()"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+          </svg>
+          <span>Apply dates</span>
+        </button>
+      </div>
+    </form>
+
+    @if (loading()) {
+      <div class="state-card">
+        <span class="loader-ring" aria-hidden="true"></span>
+        <p role="status">Loading payment report…</p>
+      </div>
+    }
+
+    @if (error()) {
+      <p class="error status-banner" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <span>{{ error() }}</span>
+      </p>
+    }
+
+    @if (report(); as data) {
+      <!-- KPI Summary Cards -->
+      <div class="summary">
+        <section class="panel kpi-card kpi-featured">
+          <div class="card-top">
+            <h2>Total collected</h2>
+            <span class="kpi-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="1" x2="12" y2="23" />
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+              </svg>
+            </span>
+          </div>
+          <p class="amount">
+            {{ toBirr(data.totalCollectedMinor) | currency:data.currency:'code':'1.2-2' }}
+          </p>
+        </section>
+
+        <section class="panel kpi-card">
+          <div class="card-top">
+            <h2>Payments</h2>
+            <span class="kpi-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="5" width="20" height="14" rx="2" />
+                <line x1="2" y1="10" x2="22" y2="10" />
+              </svg>
+            </span>
+          </div>
+          <p class="amount">{{ data.paymentCount }}</p>
+        </section>
+      </div>
+
+      <!-- Daily Revenue Chart -->
+      <section class="panel chart-card">
+        <div class="panel-header">
+          <div class="section-title-row">
+            <h2>Daily revenue</h2>
+            <span class="count-pill">{{ chart().length }} days</span>
+          </div>
+          <p class="panel-subtitle">Daily collection breakdown across the selected date window.</p>
+        </div>
+
+        <ul class="chart">
+          @for (day of chart(); track day.date) {
+            <li class="chart-row">
+              <span class="chart-date">{{ day.date }}</span>
+              <div class="bar-track" aria-hidden="true">
+                <div class="bar-fill" [style.width.%]="day.widthPercent"></div>
+              </div>
+              <span class="chart-value">
+                {{ day.amountBirr | currency:data.currency:'code':'1.2-2' }}
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <!-- Payments Ledger Table -->
+      <section class="panel table-card">
+        <div class="panel-header">
+          <div class="section-title-row">
+            <h2>Payments in this date range</h2>
+            <span class="count-pill">{{ data.payments.length }} shown</span>
+          </div>
+          <p class="panel-subtitle">Individual member payments and payment channels.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <caption class="sr-only">Payments in this date range</caption>
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col">Package</th>
+                <th scope="col">Method</th>
+                <th scope="col">Amount</th>
+                <th scope="col">Paid at</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (payment of data.payments; track payment.paymentId) {
+                <tr>
+                  <td class="col-name">{{ payment.memberName }}</td>
+                  <td class="col-package">
+                    <span class="package-pill">{{ payment.planName }}</span>
+                  </td>
+                  <td class="col-method">
+                    <span class="method-badge">{{ methodLabels[payment.method] }}</span>
+                  </td>
+                  <td class="col-amount">
+                    {{ payment.amountMinor / 100 | currency:data.currency:'code':'1.2-2' }}
+                  </td>
+                  <td class="col-date">
+                    {{ payment.paidAt | date:'dd MMM yyyy, HH:mm':'+0300' }}
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="empty-cell">No payments in this date range.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (data.page > 1 || data.hasMore) {
+          <nav class="pagination" aria-label="Payment report pages">
+            <button
+              type="button"
+              class="btn-page"
+              (click)="loadPage(data.page - 1)"
+              [disabled]="loading() || data.page === 1"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+              <span>Previous</span>
+            </button>
+
+            <span class="page-indicator">Page {{ data.page }}</span>
+
+            <button
+              type="button"
+              class="btn-page"
+              (click)="loadPage(data.page + 1)"
+              [disabled]="loading() || !data.hasMore"
+            >
+              <span>Next</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          </nav>
+        }
+      </section>
+    }
+  </div>
+</main>

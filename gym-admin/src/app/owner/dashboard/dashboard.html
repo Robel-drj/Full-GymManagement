@@ -1,0 +1,169 @@
+<main class="dashboard">
+  <div class="dashboard-shell">
+    <header class="page-header">
+      <div class="header-info">
+        <div class="status-pill">
+          <span class="pulse-dot"></span>
+          COMMAND CENTER
+        </div>
+        <h1>Owner dashboard</h1>
+          <p class="welcome-text">
+  Welcome, <span>{{ user()?.fullName ?? 'Owner' }}</span>
+</p>
+      </div>
+
+      <button
+        type="button"
+        class="btn-refresh"
+        (click)="loadSummary()"
+        [disabled]="loading()"
+      >
+        <svg
+          [class.is-spinning]="loading()"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+        >
+          <path d="M23 4v6h-6M1 20v-6h6" />
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+        </svg>
+        <span>Refresh</span>
+      </button>
+    </header>
+
+    @if (loading()) {
+      <div class="state-card loading-state">
+        <span class="loader-ring" aria-hidden="true"></span>
+        <p role="status">Loading dashboard…</p>
+      </div>
+    } @else if (error()) {
+      <div class="state-card error-state">
+        <div class="error-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+        </div>
+        <p role="alert">{{ error() }}</p>
+        <button type="button" class="btn-retry" (click)="loadSummary()">
+          <span>Try again</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M23 4v6h-6M1 20v-6h6" />
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+          </svg>
+        </button>
+      </div>
+    } @else if (summary(); as data) {
+      <div class="summary-grid" aria-label="Gym summary">
+        <section class="card kpi-card">
+          <div class="card-top">
+            <h2>Total members</h2>
+            <span class="kpi-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </span>
+          </div>
+          <p>{{ data.totalMembers | number }}</p>
+        </section>
+
+        <section class="card kpi-card">
+          <div class="card-top">
+            <h2>Active packages</h2>
+            <span class="kpi-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="5" width="20" height="14" rx="2" />
+                <line x1="2" y1="10" x2="22" y2="10" />
+              </svg>
+            </span>
+          </div>
+          <p>{{ data.activePlans | number }}</p>
+        </section>
+
+        <section class="card kpi-card kpi-featured">
+          <div class="card-top">
+            <h2>Total collected</h2>
+            <span class="kpi-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="1" x2="12" y2="23" />
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+              </svg>
+            </span>
+          </div>
+          <p>{{ toBirr(data.totalCollectedMinor) | currency:data.currency:'code':'1.2-2' }}</p>
+        </section>
+      </div>
+    }
+
+    <!-- Daily Revenue · Last 7 Days -->
+    <section class="revenue-card" aria-labelledby="dashboard-revenue-title">
+      <header class="revenue-header">
+        <div class="revenue-title-group">
+          <h2 id="dashboard-revenue-title">Daily revenue · last 7 days</h2>
+          <p class="revenue-subtitle">7-day collection trend in Ethiopia time.</p>
+        </div>
+
+        <a class="btn-reports-link" routerLink="/owner/reports">
+          <span>View payment reports</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="5" y1="12" x2="19" y2="12" />
+            <polyline points="12 5 19 12 12 19" />
+          </svg>
+        </a>
+      </header>
+
+      @if (revenueLoading()) {
+        <div class="compact-state">
+          <span class="loader-ring" aria-hidden="true"></span>
+          <p role="status">Loading revenue…</p>
+        </div>
+      } @else if (revenueError()) {
+        <p class="inline-error" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span>{{ revenueError() }}</span>
+        </p>
+      } @else if (revenue(); as data) {
+        <div class="chart-frame">
+          <svg
+            class="revenue-line-chart"
+            viewBox="0 0 600 184"
+            role="img"
+            aria-label="Daily revenue over the last seven days"
+          >
+            @for (tick of revenueLine().ticks; track tick.amount) {
+              <line
+                class="chart-gridline"
+                x1="84"
+                x2="570"
+                [attr.y1]="tick.y"
+                [attr.y2]="tick.y"
+              ></line>
+              <text class="chart-label" x="76" [attr.y]="tick.y + 4" text-anchor="end">
+                {{ tick.amount | number }}
+              </text>
+            }
+
+            <polyline class="trend-line" [attr.points]="revenueLine().path"></polyline>
+
+            @for (point of revenueLine().points; track point.date) {
+              <circle class="trend-point" [attr.cx]="point.x" [attr.cy]="point.y" r="4">
+                <title>{{ point.date }} · {{ point.amount | currency:data.currency:'code':'1.2-2' }}</title>
+              </circle>
+              <text class="chart-label chart-date" [attr.x]="point.x" y="175" text-anchor="middle">
+                {{ point.date.slice(5) }}
+              </text>
+            }
+          </svg>
+        </div>
+      }
+    </section>
+  </div>
+</main>

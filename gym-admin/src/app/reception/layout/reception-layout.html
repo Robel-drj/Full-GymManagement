@@ -1,0 +1,56 @@
+<div class="reception-layout">
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <a class="brand" routerLink="/reception">
+        <svg class="barbell-icon" viewBox="0 0 32 16" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M2 5v6M6 3v10M6 8h20M26 3v10M30 5v6" stroke-linecap="square" />
+        </svg>
+        <span>Gym Reception</span>
+      </a>
+
+      <nav class="sidebar-nav" aria-label="Reception navigation">
+        <a class="nav-item" href="#member-roster"
+   (click)="goToSection($event, 'member-roster')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="8.5" cy="7" r="4" />
+            <line x1="20" y1="8" x2="20" y2="14" />
+            <line x1="23" y1="11" x2="17" y2="11" />
+          </svg>
+          <span>Register member</span>
+        </a>
+
+    <a class="nav-item" href="#member-roster"
+   (click)="goToSection($event, 'member-roster')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          <span>Member roster</span>
+        </a>
+      </nav>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <span class="user-role">Reception</span>
+        <strong class="user-name">{{ user()?.fullName ?? 'Reception' }}</strong>
+      </div>
+
+      <button type="button" class="sign-out" (click)="signOut()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+        </svg>
+        <span>Sign out</span>
+      </button>
+    </div>
+  </aside>
+
+  <main class="content">
+    <router-outlet />
+  </main>
+</div>

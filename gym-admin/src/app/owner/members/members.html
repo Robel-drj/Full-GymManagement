@@ -1,0 +1,226 @@
+<main class="members-page">
+  <div class="page-shell">
+    <header class="page-heading">
+      <div class="heading-info">
+        <div class="brand-badge">
+          <span class="pulse-dot"></span>
+          MEMBER DIRECTORY
+        </div>
+        <h1>Members</h1>
+        <p class="subtitle">
+          Search the member roster, filter by pass status, and monitor renewals.
+        </p>
+      </div>
+    </header>
+
+    <!-- Search & Status Filters -->
+    <form class="panel filters" (ngSubmit)="applyFilters()">
+      <div class="filters-grid">
+        <label class="field-group">
+          <span>Name or phone</span>
+          <div class="input-icon-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              name="search"
+              placeholder="Search by full name or phone…"
+              [(ngModel)]="search"
+              maxlength="120"
+            />
+          </div>
+        </label>
+
+        <label class="field-group">
+          <span>Membership status</span>
+          <div class="select-wrapper">
+            <select name="status" [(ngModel)]="status">
+              <option value="all">All statuses</option>
+              <option value="active">Active</option>
+              <option value="expiring_soon">Expiring soon</option>
+              <option value="expired">Expired</option>
+              <option value="no_package">No package</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+        </label>
+
+        <button type="submit" class="btn-primary btn-search" [disabled]="loading()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <span>Search</span>
+        </button>
+      </div>
+    </form>
+
+    @if (loading()) {
+      <div class="state-card">
+        <span class="loader-ring" aria-hidden="true"></span>
+        <p role="status">Loading members…</p>
+      </div>
+    }
+
+    @if (error()) {
+      <p class="error status-banner" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <span>{{ error() }}</span>
+      </p>
+    }
+
+    @if (result(); as data) {
+      <section class="panel table-card" aria-label="Member roster">
+        <div class="panel-header">
+          <div class="section-title-row">
+            <h2>Member roster</h2>
+            <span class="count-pill">{{ data.members.length }} shown</span>
+          </div>
+          <p class="panel-subtitle">Active packages, expiry dates, and payment coverage.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <caption class="sr-only">
+              Member roster
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Phone</th>
+                <th scope="col">Package</th>
+                <th scope="col">Package expiry</th>
+                <th scope="col">Paid through</th>
+                <th scope="col">Status</th>
+                @if (showReceiptLinks() || showSaleLinks()) {
+                  <th scope="col">Actions</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (member of data.members; track member.id) {
+                <tr>
+                  <td class="col-name">{{ member.fullName }}</td>
+                  <td class="col-phone">{{ member.phone }}</td>
+                  <td class="col-package">
+                    @if (member.planName) {
+                      <span class="package-pill">{{ member.planName }}</span>
+                    } @else {
+                      <span class="muted-dash">—</span>
+                    }
+                  </td>
+                  <td class="col-date">{{ member.expiresOn ?? '—' }}</td>
+                  <td class="col-date">{{ member.paidThrough ?? '—' }}</td>
+                  <td class="col-status">
+                    <div class="status-stack">
+                      <span
+                        class="status"
+                        [class.is-active]="member.status === 'active'"
+                        [class.expiring]="member.status === 'expiring_soon'"
+                        [class.is-expired]="
+                          member.status === 'expired' || member.status === 'inactive'
+                        "
+                      >
+                        <span class="status-dot"></span>
+                        {{ statusLabels[member.status] }}
+                      </span>
+
+                      @if (member.status === 'expiring_soon') {
+                        <small class="expiry-note">
+                          {{
+                            member.daysRemaining === 0
+                              ? 'Expires today'
+                              : member.daysRemaining + ' days left'
+                          }}
+                        </small>
+                      }
+                    </div>
+                  </td>
+
+                  @if (showReceiptLinks()) {
+                    <td class="col-actions">
+                      <a
+                        class="table-link btn-receipts"
+                        [routerLink]="['/owner/members', member.id, 'receipts']"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          aria-hidden="true"
+                        >
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                          <polyline points="14 2 14 8 20 8" />
+                          <line x1="16" y1="13" x2="8" y2="13" />
+                          <line x1="16" y1="17" x2="8" y2="17" />
+                        </svg>
+                        <span>View receipts</span>
+                      </a>
+                    </td>
+                  }
+                  @if (showSaleLinks() && !showReceiptLinks()) {
+  <td class="col-actions">
+    @if (member.status === 'inactive') {
+      —
+    } @else {
+      <a
+        class="table-link btn-receipts"
+        [routerLink]="['/reception/members', member.id, 'package']"
+        [queryParams]="{ name: member.fullName }"
+      >
+        Sell or renew package
+      </a>
+    }
+  </td>
+}
+                </tr>
+              } @empty {
+                <tr>
+                  <td [attr.colspan]="showReceiptLinks() || showSaleLinks() ? 7 : 6" class="empty-cell">
+  No members match these filters.
+</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (data.page > 1 || data.hasMore) {
+          <nav class="pagination" aria-label="Member roster pages">
+            <button
+              type="button"
+              class="btn-page"
+              (click)="loadPage(data.page - 1)"
+              [disabled]="data.page === 1 || loading()"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+              <span>Previous</span>
+            </button>
+
+            <span class="page-indicator">Page {{ data.page }}</span>
+
+            <button
+              type="button"
+              class="btn-page"
+              (click)="loadPage(data.page + 1)"
+              [disabled]="!data.hasMore || loading()"
+            >
+              <span>Next</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          </nav>
+        }
+      </section>
+    }
+  </div>
+</main>

@@ -1,0 +1,189 @@
+<section class="sale-page">
+  <div class="page-shell">
+    <!-- Top Header & Member Info -->
+    <header class="page-heading">
+      <div class="heading-top">
+        <a class="back-link" routerLink="/reception">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="19" y1="12" x2="5" y2="12" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+          <span>Back to reception</span>
+        </a>
+
+        <div class="brand-badge">
+          <span class="pulse-dot"></span>
+          PASS CHECKOUT
+        </div>
+      </div>
+
+      <div class="heading-main">
+        <h1>Sell or renew package</h1>
+
+        @if (memberName) {
+          <div class="member-pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            <strong>{{ memberName }}</strong>
+          </div>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <p class="error status-banner" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <span>{{ error() }}</span>
+      </p>
+    }
+
+    @if (receipt(); as payment) {
+      <!-- Receipt Confirmation Card -->
+      <section class="panel receipt-card" aria-labelledby="receipt-title">
+        <div class="receipt-header">
+          <div class="receipt-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </div>
+          <div>
+            <h2 id="receipt-title">Payment recorded</h2>
+            <p class="panel-subtitle">Membership pass activated and receipt issued.</p>
+          </div>
+        </div>
+
+        <dl class="receipt-grid">
+          <div class="receipt-item">
+            <dt>Package</dt>
+            <dd>{{ payment.planName }}</dd>
+          </div>
+
+          <div class="receipt-item is-highlight">
+            <dt>Amount received</dt>
+            <dd>{{ payment.amountMinor / 100 | currency:'ETB':'code':'1.2-2' }}</dd>
+          </div>
+
+          <div class="receipt-item">
+            <dt>Membership period</dt>
+            <dd>{{ payment.startsOn }} to {{ payment.expiresOn }}</dd>
+          </div>
+
+          <div class="receipt-item">
+            <dt>Receipt ID</dt>
+            <dd class="mono-id">{{ payment.paymentId }}</dd>
+          </div>
+        </dl>
+      </section>
+    } @else if (pending()) {
+      <!-- Pending Payment Verification Card -->
+      <section class="panel state-panel">
+        <div class="state-icon is-warning" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+        </div>
+        <p class="state-text">Check the result of the existing payment submission.</p>
+        <button
+          type="button"
+          class="btn-primary"
+          (click)="recordPayment()"
+          [disabled]="saving()"
+        >
+          <span>{{ saving() ? 'Checking payment…' : 'Retry payment' }}</span>
+          @if (!saving()) {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M23 4v6h-6M1 20v-6h6" />
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+            </svg>
+          }
+        </button>
+      </section>
+    } @else if (loading()) {
+      <!-- Loading State -->
+      <div class="panel state-panel">
+        <span class="loader-ring" aria-hidden="true"></span>
+        <p class="state-text" role="status">Loading active packages…</p>
+      </div>
+    } @else if (plans().length === 0) {
+      <!-- Empty / Failed Packages State -->
+      <div class="panel state-panel">
+        <p class="state-text">
+          {{ error() ? 'The package list could not be loaded.' : 'No active packages are available.' }}
+        </p>
+        <button type="button" class="btn-secondary" (click)="loadPlans()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M23 4v6h-6M1 20v-6h6" />
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+          </svg>
+          <span>Reload packages</span>
+        </button>
+      </div>
+    } @else {
+      <!-- Package Sale Form -->
+      <form class="panel sale-form" #saleForm="ngForm" (ngSubmit)="recordPayment()">
+        <div class="panel-header">
+          <h2>Package &amp; payment details</h2>
+          <p class="panel-subtitle">Select an active membership tier and record payment.</p>
+        </div>
+
+        <label class="field-group">
+          <span>Package</span>
+          <div class="select-wrapper">
+            <select name="planId" [(ngModel)]="planId" required>
+              <option value="">Select a package</option>
+              @for (plan of plans(); track plan.id) {
+                <option [value]="plan.id">
+                  {{ plan.name }} · {{ plan.durationDays }} days ·
+                  {{ plan.priceMinor / 100 | currency:'ETB':'code':'1.2-2' }}
+                </option>
+              }
+            </select>
+          </div>
+        </label>
+
+        <label class="field-group">
+          <span>Payment method</span>
+          <div class="select-wrapper">
+            <select name="method" [(ngModel)]="method">
+              <option value="cash">Cash</option>
+              <option value="bank_transfer">Bank transfer</option>
+            </select>
+          </div>
+        </label>
+
+        @if (method === 'bank_transfer') {
+          <label class="field-group">
+            <span>Transfer reference</span>
+            <input
+              name="transferReference"
+              placeholder="e.g. FT2634598120"
+              [(ngModel)]="transferReference"
+              required
+              maxlength="100"
+            />
+          </label>
+        }
+
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="saleForm.invalid || saving()"
+        >
+          <span>{{ saving() ? 'Recording…' : 'Record payment' }}</span>
+          @if (!saving()) {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          }
+        </button>
+      </form>
+    }
+  </div>
+</section>

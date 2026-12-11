@@ -1,0 +1,491 @@
+import { randomBytes, scrypt } from "node:crypto";
+import { promisify } from "node:util";
+import { Router } from "express";
+import { db } from "../db.js";
+import { requireAuth } from "../auth/auth.middleware.js";
+function isUuid(value) {
+  return (
+    typeof value === "string" &&
+    /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)
+  );
+}
+const deriveKey = promisify(scrypt);
+
+export const membersRouter = Router();
+membersRouter.get("/available-plans", async (req, res) => {
+  const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+  function isUuid(value) {
+    return typeof value === "string" && uuidPattern.test(value);
+  }
+
+  membersRouter.get("/:id/memberships", async (req, res) => {
+    const memberId = req.params.id;
+    const { page = "1" } = req.query;
+
+    if (!isUuid(memberId)) {
+      return res.status(400).json({ message: "Invalid member ID." });
+    }
+
+    if (typeof page !== "string" || !/^[1-9][0-9]{0,5}$/.test(page)) {
+      return res.status(400).json({ message: "Enter a valid page number." });
+    }
+
+    const {
+      rows: [member],
+    } = await db.query(
+      `SELECT ${memberFields}
+     FROM accounts
+     WHERE id = $1 AND role = 'member'`,
+      [memberId],
+    );
+
+    if (!member) {
+      return res.status(404).json({ message: "Member not found." });
+    }
+
+    const pageNumber = Number(page);
+    const pageSize = 25;
+    const offset = (pageNumber - 1) * pageSize;
+
+    const { rows } = await db.query(
+      `SELECT m.id AS "membershipId",
+            m.plan_id AS "planId",
+            m.plan_name AS "planName",
+            m.starts_on::text AS "startsOn",
+            m.expires_on::text AS "expiresOn",
+            p.id AS "paymentId",
+            p.amount_minor AS "amountMinor",
+            p.method,
+            p.transfer_reference AS "transferReference",
+            p.paid_at AS "paidAt",
+            staff.full_name AS "recordedByName"
+     FROM memberships AS m
+     JOIN payments AS p ON p.membership_id = m.id
+     LEFT JOIN accounts AS staff ON staff.id = p.recorded_by
+     WHERE m.member_id = $1
+     ORDER BY p.paid_at DESC, p.id DESC
+     LIMIT $2 OFFSET $3`,
+      [memberId, pageSize + 1, offset],
+    );
+
+    res.json({
+      member,
+      currency: "ETB",
+      receipts: rows.slice(0, pageSize),
+      page: pageNumber,
+      hasMore: rows.length > pageSize,
+    });
+  });
+  membersRouter.post("/:id/memberships", async (req, res) => {
+    const { planId, requestId, method, transferReference } = req.body ?? {};
+
+    if (!isUuid(req.params.id) || !isUuid(planId) || !isUuid(requestId)) {
+      return res.status(400).json({
+        message: "Enter a valid member ID, package ID, and request ID.",
+      });
+    }
+
+    if (!["cash", "bank_transfer"].includes(method)) {
+      return res.status(400).json({
+        message: "Choose cash or bank_transfer.",
+      });
+    }
+
+    const reference =
+      method === "bank_transfer" && typeof transferReference === "string"
+        ? transferReference.trim()
+        : null;
+
+    if (method === "bank_transfer" && (!reference || reference.length > 100)) {
+      return res.status(400).json({
+        message: "Enter a bank transfer reference of up to 100 characters.",
+      });
+    }
+
+    const memberId = req.params.id.toLowerCase();
+    const packageId = planId.toLowerCase();
+    const client = await db.connect();
+
+    try {
+      await client.query("BEGIN");
+
+      // Lock this member so two renewals calculate their dates one at a time.
+      const {
+        rows: [member],
+      } = await client.query(
+        `SELECT id, is_active
+       FROM accounts
+       WHERE id = $1 AND role = 'member'
+       FOR UPDATE`,
+        [memberId],
+      );
+
+      if (!member) {
+        await client.query("ROLLBACK");
+        return res.status(404).json({ message: "Member not found." });
+      }
+
+      const {
+        rows: [previous],
+      } = await client.query(
+        `SELECT p.id AS "paymentId",
+              p.recorded_by AS "recordedBy",
+              p.amount_minor AS "amountMinor",
+              p.method,
+              p.transfer_reference AS "transferReference",
+              p.paid_at AS "paidAt",
+              m.id AS "membershipId",
+              m.member_id AS "memberId",
+              m.plan_id AS "planId",
+              m.plan_name AS "planName",
+              m.starts_on::text AS "startsOn",
+              m.expires_on::text AS "expiresOn"
+       FROM payments AS p
+       JOIN memberships AS m ON m.id = p.membership_id
+       WHERE p.staff_request_id = $1`,
+        [requestId],
+      );
+
+      if (previous) {
+        await client.query("ROLLBACK");
+
+        if (
+          previous.memberId !== memberId ||
+          previous.planId !== packageId ||
+          previous.recordedBy !== req.user.id ||
+          previous.method !== method ||
+          previous.transferReference !== reference
+        ) {
+          return res.status(409).json({
+            message:
+              "This request ID was already used for a different payment.",
+          });
+        }
+
+        const { recordedBy, ...receipt } = previous;
+        return res.json({ receipt });
+      }
+
+      if (!member.is_active) {
+        await client.query("ROLLBACK");
+        return res
+          .status(409)
+          .json({ message: "This member account is inactive." });
+      }
+
+      const {
+        rows: [plan],
+      } = await client.query(
+        `SELECT id, name, duration_days, price_minor
+       FROM membership_plans
+       WHERE id = $1 AND is_active = TRUE
+       FOR SHARE`,
+        [packageId],
+      );
+
+      if (!plan) {
+        await client.query("ROLLBACK");
+        return res.status(404).json({ message: "Active package not found." });
+      }
+
+      const {
+        rows: [membership],
+      } = await client.query(
+        `INSERT INTO memberships (member_id, plan_id, plan_name, starts_on, expires_on)
+       SELECT $1, $2, $3, start_date, start_date + ($4::integer - 1)
+       FROM (
+         SELECT GREATEST(
+           (clock_timestamp() AT TIME ZONE 'Africa/Addis_Ababa')::date,
+           MAX(expires_on) + 1
+         ) AS start_date
+         FROM memberships
+         WHERE member_id = $1
+       ) AS dates
+       RETURNING id AS "membershipId",
+                 member_id AS "memberId",
+                 plan_id AS "planId",
+                 plan_name AS "planName",
+                 starts_on::text AS "startsOn",
+                 expires_on::text AS "expiresOn"`,
+        [memberId, plan.id, plan.name, plan.duration_days],
+      );
+
+      const {
+        rows: [payment],
+      } = await client.query(
+        `INSERT INTO payments (
+         membership_id, amount_minor, method, recorded_by,
+         transfer_reference, staff_request_id
+       )
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id AS "paymentId",
+                 amount_minor AS "amountMinor",
+                 method,
+                 transfer_reference AS "transferReference",
+                 paid_at AS "paidAt"`,
+        [
+          membership.membershipId,
+          plan.price_minor,
+          method,
+          req.user.id,
+          reference,
+          requestId,
+        ],
+      );
+
+      await client.query("COMMIT");
+      return res.status(201).json({ receipt: { ...membership, ...payment } });
+    } catch (error) {
+      await client.query("ROLLBACK");
+
+      if (
+        error.code === "23505" &&
+        error.constraint === "payments_staff_request_id_key"
+      ) {
+        return res
+          .status(409)
+          .json({ message: "This request ID was already used." });
+      }
+
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  const { rows } = await db.query(`
+    SELECT id,
+           name,
+           duration_days AS "durationDays",
+           price_minor AS "priceMinor"
+    FROM membership_plans
+    WHERE is_active = TRUE
+    ORDER BY duration_days, name
+  `);
+
+  res.json({ plans: rows });
+});
+membersRouter.use(requireAuth, (req, res, next) => {
+  if (!["owner", "reception"].includes(req.user.role)) {
+    return res.status(403).json({
+      message: "Owner or reception access is required.",
+    });
+  }
+
+  next();
+});
+
+const memberFields = `
+  id,
+  full_name AS "fullName",
+  phone,
+  role,
+  is_active AS "isActive",
+  created_at AS "createdAt"
+`;
+membersRouter.get("/:id/memberships", async (req, res) => {
+  const memberId = req.params.id;
+  const { page = "1" } = req.query;
+
+  if (!isUuid(memberId)) {
+    return res.status(400).json({ message: "Invalid member ID." });
+  }
+
+  if (typeof page !== "string" || !/^[1-9][0-9]{0,5}$/.test(page)) {
+    return res.status(400).json({ message: "Enter a valid page number." });
+  }
+
+  const {
+    rows: [member],
+  } = await db.query(
+    `SELECT ${memberFields}
+     FROM accounts
+     WHERE id = $1 AND role = 'member'`,
+    [memberId],
+  );
+
+  if (!member) {
+    return res.status(404).json({ message: "Member not found." });
+  }
+
+  const pageNumber = Number(page);
+  const pageSize = 25;
+
+  const { rows } = await db.query(
+    `SELECT m.id AS "membershipId",
+            m.plan_id AS "planId",
+            m.plan_name AS "planName",
+            m.starts_on::text AS "startsOn",
+            m.expires_on::text AS "expiresOn",
+            p.id AS "paymentId",
+            p.amount_minor AS "amountMinor",
+            p.method,
+            p.transfer_reference AS "transferReference",
+            p.paid_at AS "paidAt",
+            staff.full_name AS "recordedByName"
+     FROM memberships AS m
+     JOIN payments AS p ON p.membership_id = m.id
+     LEFT JOIN accounts AS staff ON staff.id = p.recorded_by
+     WHERE m.member_id = $1
+     ORDER BY p.paid_at DESC, p.id DESC
+     LIMIT $2 OFFSET $3`,
+    [memberId, pageSize + 1, (pageNumber - 1) * pageSize],
+  );
+
+  res.json({
+    member,
+    currency: "ETB",
+    receipts: rows.slice(0, pageSize),
+    page: pageNumber,
+    hasMore: rows.length > pageSize,
+  });
+});
+membersRouter.get("/", async (req, res) => {
+  const { search = "", page = "1", status = "all" } = req.query;
+
+  if (typeof search !== "string" || search.length > 120) {
+    return res.status(400).json({ message: "Enter a valid search term." });
+  }
+
+  if (typeof page !== "string" || !/^[1-9][0-9]{0,5}$/.test(page)) {
+    return res.status(400).json({ message: "Enter a valid page number." });
+  }
+
+  const statuses = [
+    "all",
+    "active",
+    "expiring_soon",
+    "expired",
+    "no_package",
+    "inactive",
+  ];
+
+  if (!statuses.includes(status)) {
+    return res
+      .status(400)
+      .json({ message: "Choose a valid membership status." });
+  }
+
+  const term = search.trim();
+  const phoneTerm = /^0[79][0-9]*$/.test(term) ? `+251${term.slice(1)}` : term;
+  const pageNumber = Number(page);
+  const pageSize = 25;
+  const offset = (pageNumber - 1) * pageSize;
+
+  const { rows } = await db.query(
+    `WITH gym_date AS (
+       SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Addis_Ababa')::date AS today
+     ), member_roster AS (
+       SELECT a.id, a.full_name, a.phone, a.role, a.is_active, a.created_at,
+              package.plan_name, package.starts_on, package.expires_on,
+              paid.paid_through,
+              CASE
+                WHEN paid.paid_through IS NULL THEN NULL
+                ELSE GREATEST(paid.paid_through - d.today, 0)
+              END AS days_remaining,
+              CASE
+                WHEN NOT a.is_active THEN 'inactive'
+                WHEN paid.paid_through IS NULL THEN 'no_package'
+                WHEN paid.paid_through < d.today THEN 'expired'
+                WHEN paid.paid_through <= d.today + 7 THEN 'expiring_soon'
+                ELSE 'active'
+              END AS membership_status
+       FROM accounts AS a
+       CROSS JOIN gym_date AS d
+       LEFT JOIN LATERAL (
+         SELECT m.plan_name, m.starts_on, m.expires_on
+         FROM memberships AS m
+         WHERE m.member_id = a.id AND m.starts_on <= d.today
+         ORDER BY m.expires_on DESC, m.id
+         LIMIT 1
+       ) AS package ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT MAX(m.expires_on) AS paid_through
+         FROM memberships AS m
+         WHERE m.member_id = a.id
+       ) AS paid ON TRUE
+       WHERE a.role = 'member'
+         AND (
+           $1 = ''
+           OR strpos(lower(a.full_name), lower($1)) > 0
+           OR strpos(a.phone, $2) > 0
+         )
+     )
+     SELECT ${memberFields},
+            plan_name AS "planName",
+            starts_on::text AS "startsOn",
+            expires_on::text AS "expiresOn",
+            paid_through::text AS "paidThrough",
+            days_remaining AS "daysRemaining",
+            membership_status AS "status"
+     FROM member_roster
+     WHERE $3 = 'all' OR membership_status = $3
+     ORDER BY full_name, id
+     LIMIT $4 OFFSET $5`,
+    [term, phoneTerm, status, pageSize + 1, offset],
+  );
+
+  res.json({
+    members: rows.slice(0, pageSize),
+    page: pageNumber,
+    hasMore: rows.length > pageSize,
+  });
+});
+
+membersRouter.post("/", async (req, res) => {
+  const { fullName, phone, password } = req.body ?? {};
+  const name = typeof fullName === "string" ? fullName.trim() : "";
+  const enteredPhone = typeof phone === "string" ? phone.trim() : "";
+
+  if (name.length < 2 || name.length > 120) {
+    return res
+      .status(400)
+      .json({ message: "Enter a name of 2–120 characters." });
+  }
+
+  if (!/^(?:\+251|251|0)[79][0-9]{8}$/.test(enteredPhone)) {
+    return res
+      .status(400)
+      .json({ message: "Enter a valid Ethiopian mobile number." });
+  }
+
+  if (
+    typeof password !== "string" ||
+    password.length < 8 ||
+    password.length > 256
+  ) {
+    return res
+      .status(400)
+      .json({ message: "Enter a password of 8–256 characters." });
+  }
+
+  const normalizedPhone = `+251${enteredPhone.slice(-9)}`;
+  const salt = randomBytes(16).toString("hex");
+  const key = await deriveKey(password, salt, 64);
+  const passwordHash = `${salt}:${key.toString("hex")}`;
+
+  const {
+    rows: [member],
+  } = await db.query(
+    `INSERT INTO accounts (full_name, phone, password_hash, role)
+     VALUES ($1, $2, $3, 'member')
+     ON CONFLICT (phone) DO NOTHING
+     RETURNING ${memberFields}`,
+    [name, normalizedPhone, passwordHash],
+  );
+
+  if (!member) {
+    return res
+      .status(409)
+      .json({ message: "This phone number is already registered." });
+  }
+
+  res.status(201).json({ member });
+});
+
+membersRouter.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+
+  console.error("Member request failed:", error);
+  res.status(500).json({ message: "Could not complete the member request." });
+});

@@ -1,0 +1,68 @@
+<main class="login-page">
+  <!-- Decorative background elements -->
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <div class="login-card">
+    <header class="login-header">
+      <div class="brand-badge">
+        <svg class="barbell-icon" viewBox="0 0 32 16" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M2 5v6M6 3v10M6 8h20M26 3v10M30 5v6" stroke-linecap="square" />
+        </svg>
+        <span>GYM PORTAL</span>
+      </div>
+
+      <h1>Gym owner sign-in</h1>
+      <p class="subtitle">Enter your phone number and password to access the portal.</p>
+    </header>
+
+    <form #loginForm="ngForm" class="login-form" (ngSubmit)="submit()">
+      <div class="field-group">
+        <label for="phone">Phone number</label>
+        <input
+          id="phone"
+          name="phone"
+          type="tel"
+          autocomplete="username"
+          placeholder="+251911234567"
+          [(ngModel)]="phone"
+          required
+        />
+      </div>
+
+      <div class="field-group">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          placeholder="••••••••"
+          [(ngModel)]="password"
+          required
+        />
+      </div>
+
+      @if (error()) {
+        <p class="error" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span>{{ error() }}</span>
+        </p>
+      }
+
+      <button type="submit" class="btn-primary" [disabled]="loginForm.invalid || loading()">
+        <span>{{ loading() ? 'Signing in…' : 'Sign in' }}</span>
+        @if (!loading()) {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="5" y1="12" x2="19" y2="12" />
+            <polyline points="12 5 19 12 12 19" />
+          </svg>
+        }
+      </button>
+    </form>
+  </div>
+</main>

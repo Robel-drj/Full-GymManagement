@@ -1,0 +1,221 @@
+<main class="staff-page">
+  <div class="page-shell">
+    <header class="page-heading">
+      <div class="heading-info">
+        <div class="brand-badge">
+          <span class="pulse-dot"></span>
+          TEAM ACCESS CONTROL
+        </div>
+        <h1>Staff accounts</h1>
+        <p class="subtitle">Provision reception and trainer credentials and manage account access.</p>
+      </div>
+
+      <button
+        type="button"
+        class="btn-refresh"
+        (click)="loadStaff()"
+        [disabled]="busy()"
+      >
+        <svg
+          [class.is-spinning]="busy() && !loaded()"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+        >
+          <path d="M23 4v6h-6M1 20v-6h6" />
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+        </svg>
+        <span>Refresh</span>
+      </button>
+    </header>
+
+    @if (error()) {
+      <p class="error status-banner" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <span>{{ error() }}</span>
+      </p>
+    }
+
+    @if (notice()) {
+      <p class="notice status-banner" role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        <span>{{ notice() }}</span>
+      </p>
+    }
+
+    @if (busy() && !loaded()) {
+      <div class="state-card">
+        <span class="loader-ring" aria-hidden="true"></span>
+        <p role="status">Loading staff accounts…</p>
+      </div>
+    }
+
+    <div class="workspace-grid">
+      <!-- Add Staff Form -->
+      <form class="panel form-card" #staffForm="ngForm" (ngSubmit)="createStaff()">
+        <div class="panel-header">
+          <h2>Add staff</h2>
+          <p class="panel-subtitle">Create a new reception or floor trainer login.</p>
+        </div>
+
+        <fieldset class="form-fieldset" [disabled]="busy() || !loaded()">
+          <label class="field-group">
+            <span>Full name</span>
+            <input
+              name="fullName"
+              placeholder="e.g. Dawit Bekele"
+              [(ngModel)]="fullName"
+              required
+              minlength="2"
+              maxlength="120"
+            />
+          </label>
+
+          <div class="field-row">
+            <label class="field-group">
+              <span>Phone number</span>
+              <input
+                name="phone"
+                type="tel"
+                [(ngModel)]="phone"
+                placeholder="0911234567"
+                required
+              />
+            </label>
+
+            <label class="field-group">
+              <span>Role</span>
+              <div class="select-wrapper">
+                <select name="role" [(ngModel)]="role">
+                  <option value="reception">Reception</option>
+                  <option value="trainer">Trainer</option>
+                </select>
+              </div>
+            </label>
+          </div>
+
+          <label class="field-group">
+            <span>Initial password</span>
+            <input
+              name="password"
+              type="password"
+              autocomplete="new-password"
+              placeholder="Min. 12 characters"
+              [(ngModel)]="password"
+              required
+              minlength="12"
+              maxlength="256"
+            />
+          </label>
+
+          <button class="primary btn-primary" type="submit" [disabled]="staffForm.invalid">
+            <span>Create account</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="8.5" cy="7" r="4" />
+              <line x1="20" y1="8" x2="20" y2="14" />
+              <line x1="23" y1="11" x2="17" y2="11" />
+            </svg>
+          </button>
+        </fieldset>
+      </form>
+
+      <!-- Staff Accounts Table -->
+      @if (loaded()) {
+        <section class="panel table-card" aria-label="Reception and trainer accounts">
+          <div class="panel-header">
+            <div class="section-title-row">
+              <h2>Reception and trainer accounts</h2>
+              <span class="count-pill">{{ staff().length }} total</span>
+            </div>
+            <p class="panel-subtitle">Registered staff members and current sign-in access.</p>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only">Reception and trainer accounts</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Phone</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (member of staff(); track member.id) {
+                  <tr>
+                    <td class="col-name">{{ member.fullName }}</td>
+                    <td class="col-phone">{{ member.phone }}</td>
+                    <td class="col-role">
+                      <span
+                        class="role-badge"
+                        [class.is-trainer]="member.role === 'trainer'"
+                      >
+                        {{ member.role === 'reception' ? 'Reception' : 'Trainer' }}
+                      </span>
+                    </td>
+                    <td class="col-status">
+                      <span
+                        class="status-badge"
+                        [class.is-active]="member.isActive"
+                        [class.is-inactive]="!member.isActive"
+                      >
+                        <span class="status-dot"></span>
+                        {{ member.isActive ? 'Active' : 'Disabled' }}
+                      </span>
+                    </td>
+                    <td class="col-actions">
+                      <button
+                        type="button"
+                        class="btn-action"
+                        [class.is-disable]="member.isActive"
+                        [class.is-enable]="!member.isActive"
+                        (click)="toggleStatus(member)"
+                        [disabled]="busy()"
+                      >
+                        @if (member.isActive) {
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                          >
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="8" y1="12" x2="16" y2="12" />
+                          </svg>
+                        } @else {
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                          >
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        }
+                        <span>{{ member.isActive ? 'Disable' : 'Enable' }}</span>
+                      </button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="empty-cell">No staff accounts yet.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    </div>
+  </div>
+</main>
