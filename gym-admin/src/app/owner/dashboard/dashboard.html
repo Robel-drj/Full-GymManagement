@@ -7,7 +7,7 @@
           COMMAND CENTER
         </div>
         <h1>Owner dashboard</h1>
-          <p class="welcome-text">
+        <p class="welcome-text">
   Welcome, <span>{{ user()?.fullName ?? 'Owner' }}</span>
 </p>
       </div>
@@ -98,7 +98,47 @@
         </section>
       </div>
     }
+@if (summary(); as data) {
+  <section class="revenue-card" aria-labelledby="registration-chart-title">
+    <header class="revenue-header">
+      <h2 id="registration-chart-title">New member registrations · last 7 days</h2>
+     <a class="btn-members-link" routerLink="/owner/members">
+  View members
+</a>
+    </header>
 
+    <div class="chart-frame">
+      <svg
+        class="revenue-line-chart"
+        viewBox="0 0 600 184"
+        role="img"
+        aria-label="New member registrations per day in Ethiopia time"
+      >
+        @for (tick of registrationLine().ticks; track tick.count) {
+          <line
+            class="chart-gridline"
+            x1="84" x2="570"
+            [attr.y1]="tick.y" [attr.y2]="tick.y"
+          ></line>
+          <text class="chart-label" x="76" [attr.y]="tick.y + 4" text-anchor="end">
+            {{ tick.count | number }}
+          </text>
+        }
+
+        <polyline class="trend-line" [attr.points]="registrationLine().path"></polyline>
+
+        @for (point of registrationLine().points; track point.date) {
+          <circle class="trend-point" [attr.cx]="point.x" [attr.cy]="point.y" r="4">
+            <title>{{ point.date }} · {{ point.count }} new members</title>
+          </circle>
+          <text class="chart-label chart-date" [attr.x]="point.x" y="175" text-anchor="middle">
+            {{ point.date.slice(5) }}
+          </text>
+        }
+      </svg>
+    </div>
+  </section>
+}
     <!-- Daily Revenue · Last 7 Days -->
     <section class="revenue-card" aria-labelledby="dashboard-revenue-title">
       <header class="revenue-header">
@@ -130,40 +170,28 @@
           </svg>
           <span>{{ revenueError() }}</span>
         </p>
-      } @else if (revenue(); as data) {
-        <div class="chart-frame">
-          <svg
-            class="revenue-line-chart"
-            viewBox="0 0 600 184"
-            role="img"
-            aria-label="Daily revenue over the last seven days"
-          >
-            @for (tick of revenueLine().ticks; track tick.amount) {
-              <line
-                class="chart-gridline"
-                x1="84"
-                x2="570"
-                [attr.y1]="tick.y"
-                [attr.y2]="tick.y"
-              ></line>
-              <text class="chart-label" x="76" [attr.y]="tick.y + 4" text-anchor="end">
-                {{ tick.amount | number }}
-              </text>
-            }
+    } @else if (revenue(); as data) {
+  <div class="chart-card">
+    <ul class="chart" aria-label="Daily payment totals">
+      @for (day of data.dailyRevenue; track day.date) {
+        <li class="chart-row">
+          <span class="chart-date">{{ day.date }}</span>
 
-            <polyline class="trend-line" [attr.points]="revenueLine().path"></polyline>
+          <div class="bar-track" aria-hidden="true">
+            <div
+              class="bar-fill"
+              [style.width.%]="revenueBarWidth(day.amountMinor, data.dailyRevenue)"
+            ></div>
+          </div>
 
-            @for (point of revenueLine().points; track point.date) {
-              <circle class="trend-point" [attr.cx]="point.x" [attr.cy]="point.y" r="4">
-                <title>{{ point.date }} · {{ point.amount | currency:data.currency:'code':'1.2-2' }}</title>
-              </circle>
-              <text class="chart-label chart-date" [attr.x]="point.x" y="175" text-anchor="middle">
-                {{ point.date.slice(5) }}
-              </text>
-            }
-          </svg>
-        </div>
+          <span class="chart-value">
+            {{ toBirr(day.amountMinor) | currency:data.currency:'code':'1.2-2' }}
+          </span>
+        </li>
       }
+    </ul>
+  </div>
+}
     </section>
   </div>
 </main>

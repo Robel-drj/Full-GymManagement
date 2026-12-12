@@ -10,6 +10,7 @@ interface DashboardSummary {
   activePlans: number;
   totalCollectedMinor: string;
   currency: string;
+  dailyRegistrations: { date: string; count: number }[];
 }
 interface DashboardRevenue {
   currency: string;
@@ -31,43 +32,48 @@ export class Dashboard implements OnInit {
   readonly loading = signal(false);
   readonly error = signal('');
   readonly revenue = signal<DashboardRevenue | null>(null);
+  readonly chart = computed(() => {
+    const days = this.revenue()?.dailyRevenue ?? [];
+
+    return days.map((day) => ({
+      date: day.date,
+      amountBirr: this.toBirr(day.amountMinor),
+      widthPercent: this.revenueBarWidth(day.amountMinor, days),
+    }));
+  });
   readonly revenueLoading = signal(false);
   readonly revenueError = signal('');
-  readonly revenueLine = computed(() => {
-    const days = this.revenue()?.dailyRevenue ?? [];
-    const amounts = days.map((day) => this.toBirr(day.amountMinor));
-    const largestAmount = Math.max(0, ...amounts);
+  readonly registrationLine = computed(() => {
+    const days = this.summary()?.dailyRegistrations ?? [];
+    const peak = Math.max(0, ...days.map((day) => day.count));
+    const interval = Math.max(1, Math.ceil(peak / 3));
 
     const left = 84;
     const right = 570;
     const top = 24;
     const bottom = 150;
-    const interval = largestAmount > 0 ? Math.ceil(largestAmount / 3) : 1;
-    const maxValue = interval * 3;
 
     const points = days.map((day, index) => ({
-      date: day.date,
-      amount: amounts[index],
+      ...day,
       x: left + (index / Math.max(1, days.length - 1)) * (right - left),
-      y: bottom - (amounts[index] / maxValue) * (bottom - top),
+      y: bottom - (day.count / (interval * 3)) * (bottom - top),
     }));
 
     return {
       points,
       path: points.map((point) => `${point.x},${point.y}`).join(' '),
-      ticks: (largestAmount === 0 ? [0] : [0, 1, 2, 3]).map((step) => ({
-        amount: step * interval,
+      ticks: [0, 1, 2, 3].map((step) => ({
+        count: step * interval,
         y: bottom - (step / 3) * (bottom - top),
       })),
     };
   });
   ngOnInit(): void {
     this.loadSummary();
-    this.loadRevenue(this.auth.token() ?? '');
   }
 
   loadSummary(): void {
-    if (this.loading()) return;
+    if (this.loading() || this.revenueLoading()) return;
 
     const token = this.auth.token();
 
@@ -75,6 +81,7 @@ export class Dashboard implements OnInit {
       void this.router.navigateByUrl('/login');
       return;
     }
+    this.loadRevenue(token);
 
     this.loading.set(true);
     this.error.set('');
