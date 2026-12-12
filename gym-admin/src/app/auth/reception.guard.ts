@@ -15,7 +15,7 @@ export const receptionGuard: CanActivateFn = () => {
     map(({ user }) => {
       if (user.role === 'reception') return true;
       if (user.role === 'owner') return router.createUrlTree(['/owner/dashboard']);
-
+if (user.role === 'trainer') return router.createUrlTree(['/trainer']);
       auth.clearSession();
       return login;
     }),
