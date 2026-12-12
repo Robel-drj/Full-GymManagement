@@ -1,0 +1,151 @@
+<section class="dashboard">
+  <div class="dashboard-shell">
+    <!-- Top Header -->
+    <header class="page-heading">
+      <div class="header-info">
+        <div class="status-pill">
+          <span class="pulse-dot"></span>
+          FRONT DESK OVERVIEW
+        </div>
+        <h1>Reception dashboard</h1>
+        <p class="subtitle">Monitor expiring memberships, overdue renewals, and unassigned members.</p>
+      </div>
+
+      <div class="actions">
+        <a class="register-link btn-primary" routerLink="/reception/register">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="8.5" cy="7" r="4" />
+            <line x1="20" y1="8" x2="20" y2="14" />
+            <line x1="23" y1="11" x2="17" y2="11" />
+          </svg>
+          <span>Register member</span>
+        </a>
+
+        <button
+          type="button"
+          class="btn-refresh"
+          (click)="refresh()"
+          [disabled]="loading()"
+        >
+          <svg
+            [class.is-spinning]="loading()"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            aria-hidden="true"
+          >
+            <path d="M23 4v6h-6M1 20v-6h6" />
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+          </svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    @if (loading() && !summary()) {
+      <div class="state-card loading-state">
+        <span class="loader-ring" aria-hidden="true"></span>
+        <p role="status">Loading reception dashboard…</p>
+      </div>
+    }
+
+    @if (error()) {
+      <p class="error status-banner" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <span>{{ error() }}</span>
+      </p>
+    }
+
+    @if (summary(); as data) {
+      <div class="summary-grid" aria-label="Reception membership alerts">
+        <a
+          class="card kpi-card is-warning"
+          routerLink="/reception/members"
+          [queryParams]="{ status: 'expiring_soon' }"
+        >
+          <div class="card-top">
+            <h2>Expiring soon</h2>
+            <span class="kpi-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+            </span>
+          </div>
+
+          <div class="kpi-bottom">
+            <strong>{{ data.expiringSoon }}</strong>
+            <div class="card-footer">
+              <span>Due within 7 days</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </div>
+          </div>
+        </a>
+
+        <a
+          class="card kpi-card is-danger"
+          routerLink="/reception/members"
+          [queryParams]="{ status: 'expired' }"
+        >
+          <div class="card-top">
+            <h2>Expired packages</h2>
+            <span class="kpi-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="15" y1="9" x2="9" y2="15" />
+                <line x1="9" y1="9" x2="15" y2="15" />
+              </svg>
+            </span>
+          </div>
+
+          <div class="kpi-bottom">
+            <strong>{{ data.expired }}</strong>
+            <div class="card-footer">
+              <span>Needs renewal</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </div>
+          </div>
+        </a>
+
+        <a
+          class="card kpi-card is-volt"
+          routerLink="/reception/members"
+          [queryParams]="{ status: 'no_package' }"
+        >
+          <div class="card-top">
+            <h2>No package yet</h2>
+            <span class="kpi-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="5" width="20" height="14" rx="2" />
+                <line x1="2" y1="10" x2="22" y2="10" />
+              </svg>
+            </span>
+          </div>
+
+          <div class="kpi-bottom">
+            <strong>{{ data.noPackage }}</strong>
+            <div class="card-footer">
+              <span>Assign a package</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </div>
+          </div>
+        </a>
+      </div>
+    }
+  </div>
+</section>
