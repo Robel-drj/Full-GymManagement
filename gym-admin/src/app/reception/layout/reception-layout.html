@@ -4,7 +4,7 @@
 
   <aside class="sidebar">
     <div class="sidebar-top">
-      <a class="brand" routerLink="/reception">
+      <a class="brand" routerLink="/reception/dashboard">
         <svg class="barbell-icon" viewBox="0 0 32 16" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M2 5v6M6 3v10M6 8h20M26 3v10M30 5v6" stroke-linecap="square" />
         </svg>
@@ -12,8 +12,28 @@
       </a>
 
       <nav class="sidebar-nav" aria-label="Reception navigation">
-        <a class="nav-item" href="#member-roster"
-   (click)="goToSection($event, 'member-roster')">
+        <a
+          class="nav-item"
+          routerLink="/reception/dashboard"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{ exact: true }"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="14" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+          </svg>
+          <span>Dashboard</span>
+        </a>
+
+        <a
+          class="nav-item"
+          routerLink="/reception/register"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
             <circle cx="8.5" cy="7" r="4" />
@@ -23,8 +43,12 @@
           <span>Register member</span>
         </a>
 
-    <a class="nav-item" href="#member-roster"
-   (click)="goToSection($event, 'member-roster')">
+        <a
+          class="nav-item"
+          routerLink="/reception/members"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
             <circle cx="9" cy="7" r="4" />

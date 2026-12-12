@@ -126,11 +126,16 @@
   flex-shrink: 0;
 }
 
-.nav-item:hover,
-.nav-item:focus-visible {
-  background: rgba(212, 255, 0, 0.09);
-  border-color: rgba(212, 255, 0, 0.26);
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+}
+
+.nav-item.active {
+  background: rgba(212, 255, 0, 0.1);
+  border-color: rgba(212, 255, 0, 0.28);
   color: var(--accent-volt);
+  font-weight: 700;
 }
 
 /* Footer & Sign Out */
