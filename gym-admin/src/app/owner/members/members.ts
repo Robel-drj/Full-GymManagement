@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
-import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { OwnerAuth } from '../../auth/owner-auth';
 
@@ -34,7 +34,7 @@ export class Members implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(OwnerAuth);
   private readonly router = inject(Router);
-
+  readonly receiptBase = input('/owner/members');
   private appliedSearch = '';
   private appliedStatus: MembershipStatus | 'all' = 'all';
 
@@ -52,8 +52,52 @@ export class Members implements OnInit {
     no_package: 'No package',
     inactive: 'Inactive',
   };
+  readonly sendingReminderFor = signal<string | null>(null);
+  readonly reminderNotice = signal('');
+  readonly reminderError = signal('');
+
+  sendRenewalReminder(memberId: string): void {
+    if (this.sendingReminderFor()) return;
+
+    const token = this.auth.token();
+
+    if (!token) {
+      void this.router.navigateByUrl('/login');
+      return;
+    }
+
+    this.sendingReminderFor.set(memberId);
+    this.reminderNotice.set('');
+    this.reminderError.set('');
+
+    this.http
+      .post<{ message: string }>(
+        `/api/members/${encodeURIComponent(memberId)}/renewal-reminder`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } },
+      )
+      .pipe(finalize(() => this.sendingReminderFor.set(null)))
+      .subscribe({
+        next: ({ message }) => this.reminderNotice.set(message),
+        error: (error: HttpErrorResponse) => {
+          if (error.status === 401 || error.status === 403) {
+            this.auth.clearSession();
+            void this.router.navigateByUrl('/login');
+            return;
+          }
+
+          this.reminderError.set(error.error?.message ?? 'Could not send the renewal reminder.');
+        },
+      });
+  }
   readonly showReceiptLinks = input(true);
   readonly showSaleLinks = input(false);
+  readonly ownerMemberActions = inject(ActivatedRoute).snapshot.data['ownerMemberActions'] === true;
+
+  readonly canSellPackages = computed(() => this.ownerMemberActions || this.showSaleLinks());
+
+  readonly saleBase = this.ownerMemberActions ? '/owner/members' : '/reception/members';
+  readonly initialStatus = input<MembershipStatus | 'all'>('all');
   private pendingRegistrationPhone: string | null = null;
 
   showRegisteredMember(phone: string): void {
@@ -66,7 +110,108 @@ export class Members implements OnInit {
     this.status = 'all';
     this.applyFilters();
   }
+  readonly editingMember = signal<Member | null>(null);
+  readonly savingMember = signal(false);
+  readonly editError = signal('');
+
+  editName = '';
+  editPhone = '';
+
+  openMemberEditor(member: Member): void {
+    if (this.savingMember()) return;
+
+    this.editName = member.fullName;
+    this.editPhone = member.phone;
+    this.editError.set('');
+    this.editingMember.set(member);
+  }
+
+  saveMember(): void {
+    const member = this.editingMember();
+    const token = this.auth.token();
+
+    if (!member || this.savingMember()) return;
+
+    if (!token) {
+      void this.router.navigateByUrl('/login');
+      return;
+    }
+
+    this.savingMember.set(true);
+    this.editError.set('');
+
+    this.http
+      .patch<{ member: { fullName: string; phone: string } }>(
+        `/api/members/${encodeURIComponent(member.id)}`,
+        { fullName: this.editName.trim(), phone: this.editPhone.trim() },
+        { headers: { Authorization: `Bearer ${token}` } },
+      )
+      .pipe(finalize(() => this.savingMember.set(false)))
+      .subscribe({
+        next: ({ member: updated }) => {
+          this.editingMember.set(null);
+          this.showRegisteredMember(updated.phone);
+        },
+        error: (error: HttpErrorResponse) => {
+          if (error.status === 401) {
+            this.auth.clearSession();
+            void this.router.navigateByUrl('/login');
+            return;
+          }
+
+          this.editError.set(error.error?.message ?? 'Could not update the member.');
+        },
+      });
+  }
+  readonly updatingStatusFor = signal<string | null>(null);
+readonly memberStatusNotice = signal('');
+readonly memberStatusError = signal('');
+
+changeMemberStatus(member: Member): void {
+  if (!this.ownerMemberActions || this.updatingStatusFor()) return;
+
+  const token = this.auth.token();
+  if (!token) {
+    void this.router.navigateByUrl('/login');
+    return;
+  }
+
+  const isActive = member.status === 'inactive';
+
+  this.updatingStatusFor.set(member.id);
+  this.memberStatusNotice.set('');
+  this.memberStatusError.set('');
+
+  this.http.patch<{ member: { fullName: string; phone: string } }>(
+    `/api/members/${encodeURIComponent(member.id)}/status`,
+    { isActive },
+    { headers: { Authorization: `Bearer ${token}` } },
+  ).pipe(
+    finalize(() => this.updatingStatusFor.set(null)),
+  ).subscribe({
+    next: ({ member: updated }) => {
+      this.memberStatusNotice.set(
+        isActive
+          ? `${updated.fullName} was re-enabled.`
+          : `${updated.fullName} was disabled.`,
+      );
+      this.showRegisteredMember(updated.phone);
+    },
+    error: (error: HttpErrorResponse) => {
+      if (error.status === 401) {
+        this.auth.clearSession();
+        void this.router.navigateByUrl('/login');
+        return;
+      }
+
+      this.memberStatusError.set(
+        error.error?.message ?? 'Could not update the member status.',
+      );
+    },
+  });
+}
   ngOnInit(): void {
+    this.status = this.initialStatus();
     this.applyFilters();
   }
 

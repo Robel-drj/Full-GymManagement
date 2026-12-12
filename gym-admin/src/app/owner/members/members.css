@@ -11,6 +11,8 @@
   --error-bg: rgba(255, 68, 68, 0.1);
   --error-border: rgba(255, 68, 68, 0.35);
   --error-text: #ff6b6b;
+  --success-bg: rgba(212, 255, 0, 0.09);
+  --success-border: rgba(212, 255, 0, 0.3);
 
   display: block;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -22,7 +24,7 @@
 }
 
 .page-shell {
-  max-width: 1120px;
+  max-width: 1180px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -32,6 +34,11 @@
 /* Header */
 .page-heading {
   position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
   padding: 1.75rem 2rem;
   background: var(--surface-card);
   backdrop-filter: blur(18px);
@@ -56,6 +63,10 @@
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
+}
+
+.btn-register {
+  text-decoration: none;
 }
 
 .brand-badge {
@@ -127,6 +138,83 @@ h1 {
   }
 }
 
+/* Inline Member Editor Panel */
+.edit-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  border-color: rgba(212, 255, 0, 0.3);
+  background: linear-gradient(155deg, rgba(212, 255, 0, 0.07) 0%, rgba(18, 20, 25, 0.92) 65%);
+}
+
+.edit-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 1.85rem;
+  right: 1.85rem;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent-volt), transparent);
+  border-radius: 0 0 4px 4px;
+}
+
+.edit-badge {
+  padding: 0.24rem 0.65rem;
+  background: rgba(212, 255, 0, 0.12);
+  border: 1px solid rgba(212, 255, 0, 0.3);
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent-volt);
+}
+
+.edit-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr auto;
+  gap: 1rem;
+  align-items: end;
+}
+
+@media (max-width: 860px) {
+  .edit-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.btn-cancel {
+  padding: 0.85rem 1.2rem;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn-cancel:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.btn-cancel:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .field-group {
   display: flex;
   flex-direction: column;
@@ -178,8 +266,8 @@ input::placeholder {
   color: #4b5262;
 }
 
-input:hover,
-select:hover {
+input:hover:not(:disabled),
+select:hover:not(:disabled) {
   border-color: rgba(255, 255, 255, 0.18);
 }
 
@@ -189,6 +277,11 @@ select:focus {
   border-color: var(--border-focus);
   background-color: #151820;
   box-shadow: 0 0 0 3px rgba(212, 255, 0, 0.14);
+}
+
+input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .select-wrapper {
@@ -258,7 +351,7 @@ select option {
   box-shadow: none;
 }
 
-/* Loading & Error States */
+/* Loading, Error & Notice Banners */
 .status-banner {
   margin: 0;
   padding: 1rem 1.25rem;
@@ -268,6 +361,8 @@ select option {
   border-radius: 14px;
   font-size: 0.88rem;
   font-weight: 600;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
 .status-banner svg {
@@ -280,6 +375,12 @@ select option {
   background: var(--error-bg);
   border: 1px solid var(--error-border);
   color: var(--error-text);
+}
+
+.notice {
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  color: var(--accent-volt);
 }
 
 .state-card {
@@ -519,6 +620,132 @@ tbody tr:hover {
   white-space: nowrap;
 }
 
+/* Row Action Buttons */
+.col-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.member-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.btn-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.btn-action svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.btn-action:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-edit {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--text-primary);
+}
+
+.btn-edit svg {
+  color: var(--text-muted);
+  transition: color 0.2s ease;
+}
+
+.btn-edit:hover:not(:disabled) {
+  background: rgba(212, 255, 0, 0.12);
+  border-color: rgba(212, 255, 0, 0.35);
+  color: var(--accent-volt);
+}
+
+.btn-edit:hover:not(:disabled) svg {
+  color: var(--accent-volt);
+}
+
+.btn-disable {
+  background: rgba(255, 68, 68, 0.08);
+  border: 1px solid rgba(255, 68, 68, 0.28);
+  color: #ff8585;
+}
+
+.btn-disable:hover:not(:disabled) {
+  background: rgba(255, 68, 68, 0.16);
+  border-color: rgba(255, 68, 68, 0.45);
+  color: var(--error-text);
+}
+
+.btn-enable {
+  background: rgba(212, 255, 0, 0.1);
+  border: 1px solid rgba(212, 255, 0, 0.3);
+  color: var(--accent-volt);
+}
+
+.btn-enable:hover:not(:disabled) {
+  background: rgba(212, 255, 0, 0.18);
+  border-color: var(--accent-volt);
+}
+
+.btn-sell {
+  background: rgba(212, 255, 0, 0.1);
+  border: 1px solid rgba(212, 255, 0, 0.3);
+  color: var(--accent-volt);
+}
+
+.btn-sell:hover {
+  background: rgba(212, 255, 0, 0.18);
+  border-color: var(--accent-volt);
+}
+
+.btn-reminder {
+  background: rgba(255, 170, 0, 0.12);
+  border: 1px solid rgba(255, 170, 0, 0.32);
+  color: var(--accent-amber);
+}
+
+.btn-reminder:hover:not(:disabled) {
+  background: rgba(255, 170, 0, 0.2);
+  border-color: var(--accent-amber);
+}
+
+.btn-receipts {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text-primary);
+}
+
+.btn-receipts svg {
+  color: var(--accent-volt);
+}
+
+.btn-receipts:hover {
+  background: rgba(212, 255, 0, 0.12);
+  border-color: rgba(212, 255, 0, 0.35);
+  color: var(--accent-volt);
+}
+
 .empty-cell {
   padding: 2.5rem 1rem;
   text-align: center;
@@ -582,39 +809,4 @@ tbody tr:hover {
   .members-page {
     padding: 1.5rem 1.25rem 3rem;
   }
-}
-.col-actions {
-  white-space: nowrap;
-  text-align: right;
-}
-
-.btn-receipts {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.42rem;
-  padding: 0.45rem 0.85rem;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: var(--text-primary);
-  text-decoration: none;
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
-}
-
-.btn-receipts svg {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  color: var(--accent-volt);
-}
-
-.btn-receipts:hover {
-  background: rgba(212, 255, 0, 0.12);
-  border-color: rgba(212, 255, 0, 0.35);
-  color: var(--accent-volt);
-  transform: translateY(-1px);
 }
