@@ -15,6 +15,7 @@ export const ownerGuard: CanActivateFn = () => {
     map(({ user }) => {
       if (user.role === 'owner') return true;
 if (user.role === 'reception') return router.createUrlTree(['/reception']);
+if (user.role === 'trainer') return router.createUrlTree(['/trainer']);
       auth.clearSession();
       return login;
     }),
