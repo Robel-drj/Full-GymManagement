@@ -1,0 +1,173 @@
+<section class="events-page">
+  <div class="page-shell">
+    <!-- Top Page Header -->
+    <header class="events-heading">
+      <div class="heading-info">
+        <div class="brand-badge">
+          <span class="pulse-dot"></span>
+          CLASS SCHEDULE
+        </div>
+        <h1>Events</h1>
+        <p class="subtitle">Schedule group workouts, classes, and special gym sessions in Ethiopia time.</p>
+      </div>
+
+      <button
+        type="button"
+        class="btn-refresh"
+        (click)="loadEvents()"
+        [disabled]="loading() || saving()"
+      >
+        <svg
+          [class.is-spinning]="loading()"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+        >
+          <path d="M23 4v6h-6M1 20v-6h6" />
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+        </svg>
+        <span>Refresh</span>
+      </button>
+    </header>
+
+    @if (error()) {
+      <p class="error status-banner" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <span>{{ error() }}</span>
+      </p>
+    }
+
+    @if (notice()) {
+      <p class="notice status-banner" role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        <span>{{ notice() }}</span>
+      </p>
+    }
+
+    <div class="workspace-grid">
+      <!-- Schedule a Class Form -->
+      <form class="event-panel composer-card" #eventForm="ngForm" (ngSubmit)="createEvent()">
+        <div class="panel-header">
+          <h2>Schedule a class</h2>
+          <p class="panel-subtitle">Set class details and start/end times in EAT (+03:00).</p>
+        </div>
+
+        <fieldset class="form-fieldset" [disabled]="loading() || saving() || !loaded()">
+          <label class="field-group">
+            <span>Class title</span>
+            <input
+              name="title"
+              placeholder="e.g. HIIT Conditioning Circuit"
+              [(ngModel)]="title"
+              required
+              maxlength="120"
+            />
+          </label>
+
+          <label class="field-group">
+            <span>Description</span>
+            <textarea
+              name="description"
+              placeholder="Equipment needed, intensity level, or coach notes…"
+              [(ngModel)]="description"
+              rows="3"
+              maxlength="4000"
+            ></textarea>
+          </label>
+
+          <div class="event-dates">
+            <label class="field-group">
+              <span>Start (Ethiopia time)</span>
+              <input
+                type="datetime-local"
+                name="startsAt"
+                [(ngModel)]="startsAt"
+                required
+              />
+            </label>
+
+            <label class="field-group">
+              <span>End (Ethiopia time)</span>
+              <input
+                type="datetime-local"
+                name="endsAt"
+                [(ngModel)]="endsAt"
+                required
+              />
+            </label>
+          </div>
+
+          <button class="primary btn-primary" type="submit" [disabled]="eventForm.invalid">
+            <span>{{ saving() ? 'Saving…' : 'Schedule event' }}</span>
+            @if (!saving()) {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            }
+          </button>
+        </fieldset>
+      </form>
+
+      <!-- Upcoming & Ongoing Events List -->
+      <div class="events-feed">
+        <div class="event-panel feed-heading">
+          <div class="section-title-row">
+            <h2>Upcoming and ongoing events</h2>
+            @if (loaded()) {
+              <span class="count-pill">{{ events().length }} scheduled</span>
+            }
+          </div>
+          <p class="panel-subtitle">Active and upcoming sessions visible to gym members.</p>
+        </div>
+
+        @if (loading()) {
+          <div class="event-panel state-card">
+            <span class="loader-ring" aria-hidden="true"></span>
+            <p role="status">Loading events…</p>
+          </div>
+        }
+
+        @if (loaded()) {
+          <div class="events-list">
+            @for (event of events(); track event.id) {
+              <article class="event-panel event-card">
+                <div class="event-header">
+                  <h3>{{ event.title }}</h3>
+                  <div class="time-pill">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    <p>
+                      {{ event.startsAt | date:'dd MMM yyyy, HH:mm':'+0300' }}
+                      <span class="range-sep">to</span>
+                      {{ event.endsAt | date:'dd MMM yyyy, HH:mm':'+0300' }}
+                    </p>
+                  </div>
+                </div>
+
+                @if (event.description) {
+                  <p class="description">{{ event.description }}</p>
+                }
+              </article>
+            } @empty {
+              <div class="event-panel empty-card">
+                <p>No upcoming or ongoing events.</p>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</section>
