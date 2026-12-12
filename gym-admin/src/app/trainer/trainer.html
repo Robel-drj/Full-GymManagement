@@ -1,0 +1,174 @@
+<main class="trainer-page">
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <div class="page-shell">
+    <!-- Top Page Header -->
+    <header class="page-heading">
+      <div class="heading-info">
+        <div class="brand-badge">
+          <span class="pulse-dot"></span>
+          COACHING &amp; PROGRAMMING
+        </div>
+        <h1>Training hub</h1>
+        <p class="subtitle">Publish workout guidance, form cues, and video demonstrations for members.</p>
+      </div>
+    </header>
+
+    @if (error()) {
+      <p class="post-error status-banner" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <span>{{ error() }}</span>
+      </p>
+    }
+
+    @if (notice()) {
+      <p class="post-notice status-banner" role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        <span>{{ notice() }}</span>
+      </p>
+    }
+
+    <div class="workspace-grid">
+      <!-- New Training Post Composer -->
+      <form class="post-panel composer-card" #postForm="ngForm" (ngSubmit)="publishPost()">
+        <div class="panel-header">
+          <h2>New training post</h2>
+          <p class="panel-subtitle">Share workout routines, nutrition tips, or form videos.</p>
+        </div>
+
+        <fieldset class="form-fieldset" [disabled]="loading() || publishing() || !loaded()">
+          <label class="field-group">
+            <span>Title</span>
+            <input
+              name="title"
+              placeholder="e.g. Upper Body Hypertrophy Split"
+              [(ngModel)]="title"
+              maxlength="120"
+              required
+            />
+          </label>
+
+          <label class="field-group">
+            <span>Workout advice</span>
+            <textarea
+              name="body"
+              placeholder="Write sets, reps, rest intervals, or form cues…"
+              [(ngModel)]="body"
+              rows="5"
+              maxlength="4000"
+              required
+            ></textarea>
+          </label>
+
+          <label class="field-group">
+            <span>Video link (optional)</span>
+            <input
+              name="videoUrl"
+              type="url"
+              [(ngModel)]="videoUrl"
+              maxlength="2000"
+              placeholder="https://"
+            />
+          </label>
+
+          <button class="publish-button" type="submit" [disabled]="postForm.invalid">
+            <span>{{ publishing() ? 'Publishing…' : 'Publish post' }}</span>
+            @if (!publishing()) {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+            }
+          </button>
+        </fieldset>
+      </form>
+
+      <!-- Training Posts Feed -->
+      <section class="post-feed" aria-labelledby="training-posts">
+        <header class="post-panel feed-heading">
+          <div class="feed-title-group">
+            <div class="section-title-row">
+              <h2 id="training-posts">Training posts</h2>
+              @if (loaded()) {
+                <span class="count-pill">{{ posts().length }} posts</span>
+              }
+            </div>
+            <p class="panel-subtitle">Latest published advice and workout breakdowns.</p>
+          </div>
+
+          <button
+            type="button"
+            class="btn-refresh"
+            (click)="loadPosts()"
+            [disabled]="loading() || publishing()"
+          >
+            <svg
+              [class.is-spinning]="loading()"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <path d="M23 4v6h-6M1 20v-6h6" />
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+            </svg>
+            <span>Refresh</span>
+          </button>
+        </header>
+
+        @if (loading()) {
+          <div class="post-panel state-card">
+            <span class="loader-ring" aria-hidden="true"></span>
+            <p role="status">Loading posts…</p>
+          </div>
+        }
+
+        @if (loaded()) {
+          <div class="feed-list">
+            @for (post of posts(); track post.id) {
+              <article class="post-panel feed-item">
+                <div class="post-meta-header">
+                  <h3>{{ post.title }}</h3>
+                  <small class="post-meta">
+                    <span class="author-tag">{{ post.authorName }}</span>
+                    <span class="dot-sep">·</span>
+                    <time>{{ post.createdAt | date:'dd MMM yyyy, HH:mm':'+0300' }}</time>
+                  </small>
+                </div>
+
+                <p class="post-body">{{ post.body }}</p>
+
+                @if (post.videoUrl; as videoUrl) {
+                  <div class="post-footer">
+                    <a
+                      class="video-link"
+                      [href]="videoUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <polygon points="5 3 19 12 5 21 5 3" />
+                      </svg>
+                      <span>Watch video</span>
+                    </a>
+                  </div>
+                }
+              </article>
+            } @empty {
+              <div class="post-panel empty-card">
+                <p>No training posts yet.</p>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  </div>
+</main>
