@@ -1,0 +1,138 @@
+<section class="messages-page">
+  <div class="page-shell">
+    <!-- Top Page Header -->
+    <header class="page-heading">
+      <div class="heading-info">
+        <div class="brand-badge">
+          <span class="pulse-dot"></span>
+          DIRECT MESSAGING
+        </div>
+        <h1>Member messages</h1>
+        <p class="subtitle">Search active gym members and send direct updates, reminders, or feedback.</p>
+      </div>
+    </header>
+
+    <!-- Recipient Search Form -->
+    <form class="panel search-form" (ngSubmit)="findRecipients()">
+      <div class="search-grid">
+        <label class="field-group">
+          <span>Search by member name</span>
+          <div class="input-icon-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              name="search"
+              placeholder="Enter full or partial member name…"
+              [(ngModel)]="search"
+              maxlength="120"
+            />
+          </div>
+        </label>
+
+        <button
+          type="submit"
+          class="btn-primary btn-search"
+          [disabled]="searching() || sending()"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <span>{{ searching() ? 'Searching…' : 'Search' }}</span>
+        </button>
+      </div>
+    </form>
+
+    @if (error()) {
+      <p class="error status-banner" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <span>{{ error() }}</span>
+      </p>
+    }
+
+    @if (notice()) {
+      <p class="notice status-banner" role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        <span>{{ notice() }}</span>
+      </p>
+    }
+
+    @if (searched() && recipients().length === 0) {
+      <div class="panel empty-card">
+        <p role="status">No active members match that name.</p>
+      </div>
+    }
+
+    @if (recipients().length > 0) {
+      <!-- New Message Composer -->
+      <form class="panel compose-card" #messageForm="ngForm" (ngSubmit)="sendMessage()">
+        <div class="panel-header">
+          <div class="section-title-row">
+            <h2>New message</h2>
+            <span class="count-pill">{{ recipients().length }} found</span>
+          </div>
+          <p class="panel-subtitle">Choose a recipient from the matched active members and compose your note.</p>
+        </div>
+
+        <fieldset class="form-fieldset" [disabled]="sending() || searching()">
+          <label class="field-group">
+            <span>Recipient</span>
+            <div class="select-wrapper">
+              <select name="memberId" [(ngModel)]="memberId" required>
+                <option value="">Select a member</option>
+                @for (member of recipients(); track member.id) {
+                  <option [value]="member.id">{{ member.fullName }}</option>
+                }
+              </select>
+            </div>
+          </label>
+
+          <label class="field-group">
+            <span>Subject</span>
+            <input
+              name="subject"
+              placeholder="e.g. Updated training schedule or check-in"
+              [(ngModel)]="subject"
+              maxlength="120"
+              required
+            />
+          </label>
+
+          <label class="field-group">
+            <span>Message</span>
+            <textarea
+              name="body"
+              placeholder="Write your message to the member…"
+              [(ngModel)]="body"
+              rows="5"
+              maxlength="4000"
+              required
+            ></textarea>
+          </label>
+
+          <button
+            class="primary btn-primary"
+            type="submit"
+            [disabled]="messageForm.invalid || sending()"
+          >
+            <span>{{ sending() ? 'Sending…' : 'Send message' }}</span>
+            @if (!sending()) {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+            }
+          </button>
+        </fieldset>
+      </form>
+    }
+  </div>
+</section>
