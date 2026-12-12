@@ -27,7 +27,7 @@ export class OwnerAuth {
 
     return this.http.post<LoginResponse>('/api/auth/login', { phone, password }).pipe(
       map(({ token, user }) => {
-        if (user.role !== 'owner' && user.role !== 'reception') {
+        if (user.role !== 'owner' && user.role !== 'reception' && user.role !== 'trainer') {
           return null;
         }
 

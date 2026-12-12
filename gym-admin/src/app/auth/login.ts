@@ -30,13 +30,17 @@ export class Login {
       .signIn(this.phone.trim(), this.password)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (isOwner) => {
+        next: (role) => {
           this.password = '';
 
-          if (isOwner) {
+          if (role === 'owner') {
             void this.router.navigateByUrl('/owner/dashboard');
+          } else if (role === 'reception') {
+            void this.router.navigateByUrl('/reception');
+          } else if (role === 'trainer') {
+            void this.router.navigateByUrl('/trainer');
           } else {
-            this.error.set('Use an owner account to sign in here.');
+            this.error.set('Use an owner, reception, or trainer account to sign in here.');
           }
         },
         error: (error: HttpErrorResponse) => {

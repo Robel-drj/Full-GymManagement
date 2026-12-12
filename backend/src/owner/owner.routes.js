@@ -8,6 +8,22 @@ ownerRouter.get("/dashboard", requireAuth, requireOwner, async (req, res) => {
   const {
     rows: [summary],
   } = await db.query(`
+    WITH gym_date AS (
+      SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Addis_Ababa')::date AS today
+    ), days AS (
+      SELECT d.today - n.days_ago AS day
+      FROM gym_date AS d
+      CROSS JOIN generate_series(0, 6) AS n(days_ago)
+    ), registrations AS (
+      SELECT (a.created_at AT TIME ZONE 'Africa/Addis_Ababa')::date AS day,
+             COUNT(*)::integer AS member_count
+      FROM accounts AS a
+      CROSS JOIN gym_date AS d
+      WHERE a.role = 'member'
+        AND a.created_at >= ((d.today - 6)::timestamp AT TIME ZONE 'Africa/Addis_Ababa')
+        AND a.created_at < ((d.today + 1)::timestamp AT TIME ZONE 'Africa/Addis_Ababa')
+      GROUP BY 1
+    )
     SELECT
       (SELECT COUNT(*)::integer
        FROM accounts
@@ -18,7 +34,16 @@ ownerRouter.get("/dashboard", requireAuth, requireOwner, async (req, res) => {
        WHERE is_active = TRUE) AS "activePlans",
 
       (SELECT COALESCE(SUM(amount_minor), 0)::text
-       FROM payments) AS "totalCollectedMinor"
+       FROM payments) AS "totalCollectedMinor",
+
+      (SELECT json_agg(
+         json_build_object(
+           'date', days.day::text,
+           'count', COALESCE(registrations.member_count, 0)
+         ) ORDER BY days.day
+       )
+       FROM days
+       LEFT JOIN registrations USING (day)) AS "dailyRegistrations"
   `);
 
   res.set("Cache-Control", "no-store").json({
