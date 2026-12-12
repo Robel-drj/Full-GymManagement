@@ -39,7 +39,7 @@ export class PackageSale implements OnInit {
   private readonly auth = inject(OwnerAuth);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-
+  readonly backLink = this.route.snapshot.data['backLink'] ?? '/reception/members';
   private readonly memberId = this.route.snapshot.paramMap.get('id') ?? '';
   private readonly pendingKey = `gym.reception.sale.${this.auth.user()?.id}.${this.memberId}`;
 
