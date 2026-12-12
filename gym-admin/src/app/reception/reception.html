@@ -11,7 +11,7 @@
           <span class="pulse-dot"></span>
           FRONT DESK PORTAL
         </div>
-        <h1>Reception</h1>
+        <h1>{{ workspaceTitle }}</h1>
         <p class="welcome-text">
           Signed in as <span>{{ user()?.fullName ?? 'Reception' }}</span>
         </p>
@@ -29,7 +29,8 @@
     <form
       class="panel registration"
       #registrationForm="ngForm"
-      (ngSubmit)="registerMember(roster)"
+      (ngSubmit)="registerMember()"
+        id="register-member"
     >
       <div class="panel-header">
         <h2>Register member</h2>
@@ -115,11 +116,11 @@
     </form>
 
     <!-- Embedded Member Roster -->
-    <div class="roster-wrapper">
+   <div id="member-roster" class="roster-wrapper">
       <app-owner-members
-  #roster
-  [showReceiptLinks]="false"
+  [showReceiptLinks]="true"
   [showSaleLinks]="true"
+  receiptBase="/reception/members"
 />
     </div>
   </div>

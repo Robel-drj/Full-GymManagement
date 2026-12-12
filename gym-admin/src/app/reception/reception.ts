@@ -1,5 +1,5 @@
 import { Component, inject,signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { OwnerAuth } from '../auth/owner-auth';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
@@ -17,16 +17,28 @@ export class Reception {
 
   readonly user = this.auth.user;
   private readonly http = inject(HttpClient);
-
+  readonly section = inject(ActivatedRoute).snapshot.data['section'];
   fullName = '';
   phone = '';
   password = '';
+  readonly workspaceTitle = inject(ActivatedRoute).snapshot.data['workspaceTitle'] ?? 'Reception';
+  readonly rosterStatus = (() => {
+    const status = inject(ActivatedRoute).snapshot.queryParamMap.get('status');
 
+    switch (status) {
+      case 'expiring_soon':
+      case 'expired':
+      case 'no_package':
+        return status;
+      default:
+        return 'all';
+    }
+  })();
   readonly registering = signal(false);
   readonly registrationError = signal('');
   readonly registrationNotice = signal('');
 
-  registerMember(roster: Members): void {
+  registerMember(): void {
     if (this.registering()) return;
 
     const token = this.auth.token();
@@ -57,7 +69,6 @@ export class Reception {
           this.phone = '';
           this.password = '';
           this.registrationNotice.set(`${member.fullName} was registered.`);
-          roster.showRegisteredMember(member.phone);
         },
         error: (error: HttpErrorResponse) => {
           if (error.status === 401 || error.status === 403) {
