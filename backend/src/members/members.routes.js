@@ -367,7 +367,7 @@ membersRouter.get("/available-plans", async (req, res) => {
   });
  });
 
- membersRouter.post("/", async (req, res) => {
+export async function registerMember(req, res) {
   const { fullName, phone, password } = req.body ?? {};
   const name = typeof fullName === "string" ? fullName.trim() : "";
   const enteredPhone = typeof phone === "string" ? phone.trim() : "";
@@ -416,7 +416,9 @@ membersRouter.get("/available-plans", async (req, res) => {
   }
 
   res.status(201).json({ member });
-});
+}
+
+membersRouter.post("/", registerMember);
 membersRouter.post("/:id/renewal-reminder", async (req, res) => {
   const memberId = req.params.id;
 

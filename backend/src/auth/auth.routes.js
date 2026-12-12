@@ -3,10 +3,11 @@ import { promisify } from "node:util";
 import { Router } from "express";
 import { db } from "../db.js";
 import { requireAuth } from "./auth.middleware.js";
+import { registerMember } from "../members/members.routes.js";
 const deriveKey = promisify(scrypt);
 
 export const authRouter = Router();
-
+authRouter.post("/register", registerMember);
 authRouter.post("/login", async (req, res) => {
   const { phone, password } = req.body ?? {};
   const enteredPhone = typeof phone === "string" ? phone.trim() : "";
