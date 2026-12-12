@@ -29,11 +29,12 @@
         </a>
 
         <a
-          class="nav-item"
-          routerLink="/owner/members"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-        >
+  class="nav-item"
+  routerLink="/owner/members"
+  routerLinkActive="active"
+  ariaCurrentWhenActive="page"
+  [routerLinkActiveOptions]="{ exact: true }"
+>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
             <circle cx="9" cy="7" r="4" />
@@ -41,7 +42,19 @@
           </svg>
           <span>Members</span>
         </a>
-
+<a
+  class="nav-item"
+  routerLink="/owner/members/register"
+  routerLinkActive="active"
+  ariaCurrentWhenActive="page"
+>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <polyline points="16 11 18 13 22 9" />
+          </svg>
+          <span>Register Members</span>
+        </a>
         <a
           class="nav-item"
           routerLink="/owner/membership-plans"
