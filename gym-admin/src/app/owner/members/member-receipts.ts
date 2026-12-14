@@ -15,6 +15,10 @@ interface Receipt {
   transferReference: string | null;
   paidAt: string;
   recordedByName: string | null;
+  membershipId: string;
+  trainerId: string | null;
+  trainerName: string | null;
+  showTrainerOptions: boolean;
 }
 
 interface ReceiptPage {
@@ -42,7 +46,75 @@ export class MemberReceipts implements OnInit {
   readonly result = signal<ReceiptPage | null>(null);
   readonly loading = signal(false);
   readonly error = signal('');
+  readonly trainers = signal<{ id: string; fullName: string }[]>([]);
+  readonly trainerError = signal('');
+  readonly trainerNotice = signal('');
+  readonly savingTrainer = signal(false);
 
+  loadTrainers(): void {
+    const token = this.auth.token();
+    if (!token) return;
+
+    this.http
+      .get<{ trainers: { id: string; fullName: string }[] }>('/api/members/trainer-options', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .subscribe({
+        next: ({ trainers }) => this.trainers.set(trainers),
+        error: () => this.trainerError.set('Could not load the trainer list.'),
+      });
+  }
+
+  saveTrainer(receipt: Receipt, selection: HTMLSelectElement): void {
+    const token = this.auth.token();
+    const memberId = this.route.snapshot.paramMap.get('id');
+
+    if (!token || !memberId || !selection.value || this.savingTrainer()) return;
+
+    const trainerId = selection.value === 'none' ? null : selection.value;
+
+    this.savingTrainer.set(true);
+    this.trainerError.set('');
+    this.trainerNotice.set('');
+
+    this.http
+      .patch<{ assignment: Pick<Receipt, 'trainerId' | 'trainerName'> }>(
+        `/api/members/${encodeURIComponent(memberId)}/memberships/${encodeURIComponent(receipt.membershipId)}/trainer`,
+        { trainerId },
+        { headers: { Authorization: `Bearer ${token}` } },
+      )
+      .pipe(finalize(() => this.savingTrainer.set(false)))
+      .subscribe({
+        next: ({ assignment }) => {
+          this.result.update((data) =>
+            data
+              ? {
+                  ...data,
+                  receipts: data.receipts.map((row) =>
+                    row.membershipId === receipt.membershipId ? { ...row, ...assignment } : row,
+                  ),
+                }
+              : null,
+          );
+
+          selection.value = '';
+          this.trainerNotice.set(
+            assignment.trainerName
+              ? `Assigned ${assignment.trainerName}.`
+              : 'Trainer assignment removed.',
+          );
+        },
+        error: (error: HttpErrorResponse) => {
+          if (error.status === 401) {
+            this.auth.clearSession();
+            void this.router.navigateByUrl('/login');
+            return;
+          }
+
+          this.trainerError.set(error.error?.message ?? 'Could not save the trainer.');
+        },
+      });
+  }
   readonly methodLabels: Record<Receipt['method'], string> = {
     cash: 'Cash',
     bank_transfer: 'Bank transfer',
@@ -51,6 +123,7 @@ export class MemberReceipts implements OnInit {
 
   ngOnInit(): void {
     this.loadPage(1);
+    this.loadTrainers();
   }
 
   loadPage(page: number): void {

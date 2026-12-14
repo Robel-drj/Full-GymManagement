@@ -34,6 +34,26 @@
       </div>
     </header>
 
+    @if (trainerNotice()) {
+      <p class="notice status-banner" role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        <span>{{ trainerNotice() }}</span>
+      </p>
+    }
+
+    @if (trainerError()) {
+      <p class="error status-banner" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <span>{{ trainerError() }}</span>
+      </p>
+    }
+
     @if (loading()) {
       <div class="state-card">
         <span class="loader-ring" aria-hidden="true"></span>
@@ -87,6 +107,7 @@
                 <th scope="col">Payment method</th>
                 <th scope="col">Paid at (Ethiopia)</th>
                 <th scope="col">Recorded by</th>
+                <th scope="col">Trainer</th>
               </tr>
             </thead>
             <tbody>
@@ -115,10 +136,43 @@
                     {{ receipt.paidAt | date:'dd MMM yyyy, HH:mm':'+0300' }}
                   </td>
                   <td class="col-staff">{{ receipt.recordedByName ?? '—' }}</td>
+                  <td class="col-trainer">
+                    <span class="trainer-badge" [class.is-unassigned]="!receipt.trainerName">
+                      {{ receipt.trainerName ?? 'Unassigned' }}
+                    </span>
+
+                    @if (receipt.showTrainerOptions) {
+                      <div class="trainer-controls">
+                        <select
+                          #trainerChoice
+                          class="trainer-select"
+                          aria-label="Choose a trainer for this membership"
+                          [disabled]="savingTrainer()"
+                        >
+                          <option value="">Choose a trainer</option>
+                          @if (receipt.trainerId) {
+                            <option value="none">Remove assignment</option>
+                          }
+                          @for (trainer of trainers(); track trainer.id) {
+                            <option [value]="trainer.id">{{ trainer.fullName }}</option>
+                          }
+                        </select>
+
+                        <button
+                          type="button"
+                          class="btn-save-trainer"
+                          (click)="saveTrainer(receipt, trainerChoice)"
+                          [disabled]="savingTrainer()"
+                        >
+                          Save trainer
+                        </button>
+                      </div>
+                    }
+                  </td>
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="6" class="empty-cell">This member has no payment receipts yet.</td>
+                  <td colspan="7" class="empty-cell">This member has no payment receipts yet.</td>
                 </tr>
               }
             </tbody>
