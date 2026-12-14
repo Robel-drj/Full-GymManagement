@@ -4,7 +4,8 @@ import 'package:http/http.dart' as http;
 
 class GymApi {
   static const _baseUrl = String.fromEnvironment('API_BASE_URL');
-
+Future<List<Map<String, dynamic>>> trainerSchedule(String token) =>
+      _getTrainingList(token, 'schedule');
   Future<void> registerMember({
     required String fullName,
     required String phone,

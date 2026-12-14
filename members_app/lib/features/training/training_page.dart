@@ -17,7 +17,9 @@ class TrainingPage extends StatefulWidget {
 class _TrainingPageState extends State<TrainingPage> {
   late Future<List<TrainingPost>> _posts;
   late Future<List<TrainingEvent>> _events;
+late Future<List<Map<String, dynamic>>> _schedule;
 
+ 
   // PeakFit Gym Palette
   static const Color _bgDark = Color(0xFF141619);
   static const Color _cardSurface = Color(0xFF1E2226);
@@ -58,7 +60,7 @@ class _TrainingPageState extends State<TrainingPage> {
 
   void _loadTraining() {
     final token = widget.session.token;
-
+_schedule = widget.api.trainerSchedule(token);
     _posts = widget.api
         .trainingPosts(token)
         .then((rows) => rows.map(TrainingPost.fromJson).toList());
@@ -236,6 +238,43 @@ class _TrainingPageState extends State<TrainingPage> {
                       padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
                       children: [
                         // Section 1: Left-Accented Timeline Schedule Cards
+                        _TrainingSection<Map<String, dynamic>>(
+                          title: 'MY TRAINER’S SCHEDULE',
+                          badgeText: 'Weekly · Ethiopia Time',
+                          emptyMessage:
+                              'No weekly schedule is available for your current membership.',
+                          request: _schedule,
+                          itemBuilder: (slot) {
+                            final weekday = slot['weekday'] as int;
+                            final day = _weekdays[weekday - 1];
+
+                            return Card(
+                              color: _cardSurface,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                side: const BorderSide(color: _cardBorder),
+                              ),
+                              child: ListTile(
+                                leading: const Icon(
+                                  Icons.schedule_rounded,
+                                  color: _voltLime,
+                                ),
+                                title: Text(
+                                  '$day · ${slot['startsAt']}–${slot['endsAt']}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  '${slot['trainerName']}\n${slot['description']}',
+                                  style: const TextStyle(color: _textMuted),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 26),
                         _TrainingSection<TrainingEvent>(
                           title: 'GYM EVENTS',
                           badgeText: 'Ethiopia Time',
