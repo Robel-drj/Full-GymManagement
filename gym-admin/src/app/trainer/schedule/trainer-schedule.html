@@ -1,0 +1,170 @@
+<section class="events-page">
+  <div class="page-shell">
+    <!-- Top Header -->
+    <header class="events-heading">
+      <div class="heading-info">
+        <div class="brand-badge">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span>SCHEDULE &amp; TIMETABLE</span>
+        </div>
+        <h1>Weekly schedule</h1>
+        <p class="subtitle">Configure recurring workout sessions and class hours in Ethiopia time.</p>
+      </div>
+
+      <div class="heading-actions">
+        @if (slots().length > 0) {
+          <span class="count-pill">
+            {{ slots().length }} {{ slots().length === 1 ? 'session scheduled' : 'sessions scheduled' }}
+          </span>
+        }
+
+        <button
+          type="button"
+          class="btn-refresh"
+          (click)="loadSchedule()"
+          [disabled]="busy()"
+        >
+          <svg
+            [class.is-spinning]="busy()"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            aria-hidden="true"
+          >
+            <path d="M23 4v6h-6M1 20v-6h6" />
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+          </svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <p class="error status-banner" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <span>{{ error() }}</span>
+      </p>
+    }
+
+    <div class="schedule-workspace">
+      <!-- Left: Olive-Hero Session Creator -->
+      <form
+        class="event-panel creator-card"
+        #scheduleForm="ngForm"
+        (ngSubmit)="createSlot()"
+      >
+        <div class="creator-header">
+          <span class="creator-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <rect x="3" y="4" width="18" height="18" rx="3" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+              <line x1="12" y1="14" x2="12" y2="18" />
+              <line x1="10" y1="16" x2="14" y2="16" />
+            </svg>
+          </span>
+          <div>
+            <h2>Add a weekly session</h2>
+            <p class="panel-subtitle">Schedule a recurring slot in Ethiopia time.</p>
+          </div>
+        </div>
+
+        <fieldset class="form-fieldset" [disabled]="busy()">
+          <label class="field-group">
+            <span>Day</span>
+            <select name="weekday" [(ngModel)]="weekday">
+              @for (day of days; track day; let index = $index) {
+                <option [ngValue]="index + 1">{{ day }}</option>
+              }
+            </select>
+          </label>
+
+          <div class="event-dates">
+            <label class="field-group">
+              <span>Start (Ethiopia time)</span>
+              <input type="time" name="startsAt" [(ngModel)]="startsAt" required />
+            </label>
+
+            <label class="field-group">
+              <span>End (Ethiopia time)</span>
+              <input type="time" name="endsAt" [(ngModel)]="endsAt" required />
+            </label>
+          </div>
+
+          <label class="field-group">
+            <span>Description</span>
+            <textarea
+              name="description"
+              [(ngModel)]="description"
+              rows="3"
+              maxlength="500"
+              placeholder="Describe the workout focus, intensity, or class details."
+              required
+            ></textarea>
+          </label>
+
+          <button
+            class="primary btn-submit"
+            type="submit"
+            [disabled]="scheduleForm.invalid"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span>Add to schedule</span>
+          </button>
+        </fieldset>
+      </form>
+
+      <!-- Right: Chronological Day Agenda -->
+      <section class="agenda-panel" aria-label="Scheduled weekly sessions">
+        <div class="agenda-header">
+          <div>
+            <h2>Scheduled sessions</h2>
+            <p class="panel-subtitle">Recurring weekly sessions in Ethiopia time (EAT).</p>
+          </div>
+          <span class="eat-pill">UTC+3 · EAT</span>
+        </div>
+
+        <div class="agenda-list">
+          @for (slot of slots(); track slot.id) {
+            @let dayName = days[slot.weekday - 1] ?? 'Day';
+
+            <article class="event-panel agenda-row">
+              <div class="agenda-badge-col">
+                <span class="day-chip">{{ dayName.slice(0, 3) }}</span>
+              </div>
+
+              <div class="agenda-body">
+                <div class="agenda-meta">
+                  <h3>{{ dayName }} · {{ slot.startsAt }}–{{ slot.endsAt }}</h3>
+                  <span class="time-pill">{{ slot.startsAt }} – {{ slot.endsAt }} EAT</span>
+                </div>
+                <p>{{ slot.description }}</p>
+              </div>
+            </article>
+          } @empty {
+            @if (!busy() && !error()) {
+              <div class="empty-agenda">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="3" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                </svg>
+                <p>No weekly sessions yet.</p>
+              </div>
+            }
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
