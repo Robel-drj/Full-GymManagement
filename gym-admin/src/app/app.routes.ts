@@ -20,6 +20,7 @@ import { TrainerLayout } from './trainer/trainer-layout';
 import { Events } from './trainer/events/events';
 import { TrainerMessages } from './trainer/messages/trainer-messages';
 import { TrainerDashboard } from './trainer/dashboard/trainer-dashboard';
+import { ReceptionPlans } from './owner/plans/reception-plans';
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   { path: 'login', component: Login },
@@ -64,6 +65,7 @@ export const routes: Routes = [
         component: MemberReceipts,
         data: { backLink: '/reception', backLabel: 'Back to reception' },
       },
+      { path: 'plans', component: ReceptionPlans },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       { path: 'dashboard', component: ReceptionDashboard },
       { path: 'register', component: Reception, data: { section: 'register' } },

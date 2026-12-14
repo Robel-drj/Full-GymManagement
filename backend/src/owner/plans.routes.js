@@ -11,9 +11,16 @@ const planFields = `
   name,
   duration_days AS "durationDays",
   price_minor AS "priceMinor",
-  is_active AS "isActive"
+  is_active AS "isActive",
+  description,
+  benefits
 `;
-
+const allowedBenefits = new Set([
+  "aerobics",
+  "spa",
+  "clothing_store",
+  "trainer_support",
+]);
 function readPlan(body) {
   const name = typeof body?.name === "string" ? body.name.trim() : "";
   const durationDays = body?.durationDays;
@@ -35,7 +42,31 @@ function readPlan(body) {
     return null;
   }
 
-  return { name, durationDays, priceMinor };
+ const description = body?.description;
+ const benefits = body?.benefits;
+
+ if (
+   description !== undefined &&
+   (typeof description !== "string" || description.length > 500)
+ ) {
+   return null;
+ }
+
+ if (
+   benefits !== undefined &&
+   (!Array.isArray(benefits) ||
+     benefits.some((item) => !allowedBenefits.has(item)))
+ ) {
+   return null;
+ }
+
+ return {
+   name,
+   durationDays,
+   priceMinor,
+   description: description === undefined ? null : description.trim(),
+   benefits: benefits === undefined ? null : [...new Set(benefits)],
+ };
 }
 
 const invalidPlanMessage =
@@ -68,14 +99,21 @@ ownerPlansRouter.post("/", async (req, res) => {
     return res.status(400).json({ message: invalidPlanMessage });
   }
 
-  const {
-    rows: [created],
-  } = await db.query(
-    `INSERT INTO membership_plans (name, duration_days, price_minor)
-     VALUES ($1, $2, $3)
-     RETURNING ${planFields}`,
-    [plan.name, plan.durationDays, plan.priceMinor],
-  );
+ const {
+   rows: [created],
+ } = await db.query(
+   `INSERT INTO membership_plans
+     (name, duration_days, price_minor, description, benefits)
+   VALUES ($1, $2, $3, COALESCE($4::text, ''), COALESCE($5::text[], ARRAY[]::text[]))
+   RETURNING ${planFields}`,
+   [
+     plan.name,
+     plan.durationDays,
+     plan.priceMinor,
+     plan.description,
+     plan.benefits,
+   ],
+ );
 
   res.status(201).json({ plan: created });
 });
@@ -87,15 +125,26 @@ ownerPlansRouter.put("/:id", async (req, res) => {
     return res.status(400).json({ message: invalidPlanMessage });
   }
 
-  const {
-    rows: [updated],
-  } = await db.query(
-    `UPDATE membership_plans
-     SET name = $1, duration_days = $2, price_minor = $3
-     WHERE id = $4
-     RETURNING ${planFields}`,
-    [plan.name, plan.durationDays, plan.priceMinor, req.params.id],
-  );
+ const {
+   rows: [updated],
+ } = await db.query(
+   `UPDATE membership_plans
+   SET name = $1,
+       duration_days = $2,
+       price_minor = $3,
+       description = COALESCE($4::text, description),
+       benefits = COALESCE($5::text[], benefits)
+   WHERE id = $6
+   RETURNING ${planFields}`,
+   [
+     plan.name,
+     plan.durationDays,
+     plan.priceMinor,
+     plan.description,
+     plan.benefits,
+     req.params.id,
+   ],
+ );
 
   if (!updated) {
     return res.status(404).json({ message: "Package not found." });

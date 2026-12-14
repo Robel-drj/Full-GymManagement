@@ -22,15 +22,17 @@ membersRouter.use(requireAuth, (req, res, next) => {
   next();
 });
 membersRouter.get("/available-plans", async (req, res) => {
-  const { rows } = await db.query(`
-    SELECT id,
-           name,
-           duration_days AS "durationDays",
-           price_minor AS "priceMinor"
-    FROM membership_plans
-    WHERE is_active = TRUE
-    ORDER BY duration_days, name
-  `);
+ const { rows } = await db.query(`
+  SELECT id,
+         name,
+         duration_days AS "durationDays",
+         price_minor AS "priceMinor",
+         description,
+         benefits
+  FROM membership_plans
+  WHERE is_active = TRUE
+  ORDER BY duration_days, name
+`);
 
   res.json({ plans: rows });
 });
@@ -248,6 +250,15 @@ membersRouter.get("/available-plans", async (req, res) => {
 
   const { rows } = await db.query(
     `SELECT m.id AS "membershipId",
+    m.trainer_id AS "trainerId",
+trainer.full_name AS "trainerName",
+(
+  m.expires_on >= (CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Addis_Ababa')::date
+  AND (
+    'trainer_support' = ANY(plan.benefits)
+    OR m.trainer_id IS NOT NULL
+  )
+) AS "showTrainerOptions",
             m.plan_id AS "planId",
             m.plan_name AS "planName",
             m.starts_on::text AS "startsOn",
@@ -258,7 +269,10 @@ membersRouter.get("/available-plans", async (req, res) => {
             p.transfer_reference AS "transferReference",
             p.paid_at AS "paidAt",
             staff.full_name AS "recordedByName"
+            
      FROM memberships AS m
+     JOIN membership_plans AS plan ON plan.id = m.plan_id
+LEFT JOIN accounts AS trainer ON trainer.id = m.trainer_id
      JOIN payments AS p ON p.membership_id = m.id
      LEFT JOIN accounts AS staff ON staff.id = p.recorded_by
      WHERE m.member_id = $1
@@ -586,6 +600,80 @@ membersRouter.patch("/:id/status", async (req, res) => {
 
   return res.json({ member });
 });
+membersRouter.get("/trainer-options", async (req, res) => {
+  const { rows: trainers } = await db.query(`
+    SELECT id, full_name AS "fullName"
+    FROM accounts
+    WHERE role = 'trainer' AND is_active = TRUE
+    ORDER BY full_name, id
+  `);
+
+  res.json({ trainers });
+});
+
+membersRouter.patch(
+  "/:id/memberships/:membershipId/trainer",
+  async (req, res) => {
+    const { id, membershipId } = req.params;
+    const { trainerId } = req.body ?? {};
+
+    if (
+      !isUuid(id) ||
+      !isUuid(membershipId) ||
+      (trainerId !== null && !isUuid(trainerId))
+    ) {
+      return res.status(400).json({
+        message:
+          "Provide valid member and membership IDs, and a trainer ID or null.",
+      });
+    }
+
+    const {
+      rows: [assignment],
+    } = await db.query(
+      `WITH updated AS (
+       UPDATE memberships AS m
+       SET trainer_id = $3::uuid
+       FROM membership_plans AS p, accounts AS member
+       WHERE m.id = $2
+         AND m.member_id = $1
+         AND p.id = m.plan_id
+         AND member.id = m.member_id
+         AND member.role = 'member'
+         AND member.is_active = TRUE
+         AND m.expires_on >=
+             (CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Addis_Ababa')::date
+         AND (
+           $3::uuid IS NULL
+           OR (
+             'trainer_support' = ANY(p.benefits)
+             AND EXISTS (
+               SELECT 1
+               FROM accounts AS trainer
+               WHERE trainer.id = $3::uuid
+                 AND trainer.role = 'trainer'
+                 AND trainer.is_active = TRUE
+             )
+           )
+         )
+       RETURNING m.trainer_id
+     )
+     SELECT u.trainer_id AS "trainerId", a.full_name AS "trainerName"
+     FROM updated AS u
+     LEFT JOIN accounts AS a ON a.id = u.trainer_id`,
+      [id, membershipId, trainerId],
+    );
+
+    if (!assignment) {
+      return res.status(409).json({
+        message:
+          "This assignment is unavailable. Check the package, membership dates, and trainer status.",
+      });
+    }
+
+    res.json({ assignment });
+  },
+);
 membersRouter.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
 
