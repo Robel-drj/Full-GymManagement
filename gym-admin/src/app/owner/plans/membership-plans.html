@@ -70,7 +70,7 @@
           <p class="panel-subtitle">
             {{
               editingId
-                ? 'Update package name, duration, or ETB price.'
+                ? 'Update package name, duration, ETB price, or perks.'
                 : 'Create a new pass tier available at reception.'
             }}
           </p>
@@ -114,6 +114,38 @@
                 required
               />
             </label>
+          </div>
+
+          <label class="field-group">
+            <span>Description</span>
+            <textarea
+              name="description"
+              [(ngModel)]="description"
+              rows="3"
+              maxlength="500"
+              placeholder="For example, spa access and two trainer sessions per month."
+            ></textarea>
+          </label>
+
+          <div class="field-group benefits-group" role="group" aria-label="Included benefits">
+            <p class="group-label">Included benefits</p>
+
+            <div class="benefits-grid">
+              @for (benefit of benefitOptions; track benefit.id) {
+                <label
+                  class="benefit-check-item"
+                  [class.is-checked]="selectedBenefits.includes(benefit.id)"
+                >
+                  <input
+                    #benefitCheckbox
+                    type="checkbox"
+                    [checked]="selectedBenefits.includes(benefit.id)"
+                    (change)="setBenefit(benefit.id, benefitCheckbox.checked)"
+                  />
+                  <span>{{ benefit.label }}</span>
+                </label>
+              }
+            </div>
           </div>
 
           <div class="actions form-actions">
@@ -170,7 +202,23 @@
               <tbody>
                 @for (plan of plans(); track plan.id) {
                   <tr>
-                    <td class="col-name">{{ plan.name }}</td>
+                    <td class="col-name">
+                      <strong class="plan-title">{{ plan.name }}</strong>
+
+                      @if (plan.description) {
+                        <p class="plan-description">{{ plan.description }}</p>
+                      }
+
+                      @if (plan.benefits.length > 0) {
+                        <ul class="plan-benefits-list">
+                          @for (benefit of benefitOptions; track benefit.id) {
+                            @if (plan.benefits.includes(benefit.id)) {
+                              <li>{{ benefit.label }}</li>
+                            }
+                          }
+                        </ul>
+                      }
+                    </td>
                     <td class="col-duration">{{ plan.durationDays }} days</td>
                     <td class="col-price">
                       {{ plan.priceMinor / 100 | currency:'ETB':'code':'1.2-2' }}

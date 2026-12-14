@@ -12,6 +12,8 @@ interface Plan {
   durationDays: number;
   priceMinor: number;
   isActive: boolean;
+  description: string;
+  benefits: string[];
 }
 
 @Component({
@@ -36,7 +38,21 @@ export class Plans implements OnInit {
   name = '';
   durationDays: number | null = null;
   priceBirr = '';
+  description = '';
+  selectedBenefits: string[] = [];
 
+  readonly benefitOptions = [
+    { id: 'aerobics', label: 'Aerobics' },
+    { id: 'spa', label: 'Spa' },
+    { id: 'clothing_store', label: 'Clothing store' },
+    { id: 'trainer_support', label: 'Trainer support' },
+  ];
+
+  setBenefit(id: string, checked: boolean): void {
+    this.selectedBenefits = checked
+      ? [...new Set([...this.selectedBenefits, id])]
+      : this.selectedBenefits.filter((item) => item !== id);
+  }
   ngOnInit(): void {
     this.loadPlans();
   }
@@ -67,6 +83,8 @@ export class Plans implements OnInit {
     this.priceBirr = (plan.priceMinor / 100).toFixed(2);
     this.error.set('');
     this.notice.set('');
+    this.description = plan.description;
+    this.selectedBenefits = [...plan.benefits];
   }
 
   resetForm(): void {
@@ -74,6 +92,8 @@ export class Plans implements OnInit {
     this.name = '';
     this.durationDays = null;
     this.priceBirr = '';
+    this.description = '';
+    this.selectedBenefits = [];
   }
 
   save(): void {
@@ -110,8 +130,13 @@ export class Plans implements OnInit {
 
     const options = this.requestOptions();
     if (!options) return;
-
-    const body = { name, durationDays, priceMinor };
+const body = {
+  name,
+  durationDays,
+  priceMinor,
+  description: this.description.trim(),
+  benefits: this.selectedBenefits,
+};
     const editingId = this.editingId;
     const request = editingId
       ? this.http.put<{ plan: Plan }>(`${this.api}/${editingId}`, body, options)
