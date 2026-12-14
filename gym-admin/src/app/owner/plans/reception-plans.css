@@ -1,0 +1,405 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background-color: #141619;
+  color: #ffffff;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.plans-page {
+  padding: 2.25rem 1.25rem 3.5rem;
+}
+
+.page-shell {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+/* Header */
+.page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding-bottom: 1.5rem;
+  margin-bottom: 2.25rem;
+  border-bottom: 1px solid rgba(52, 56, 68, 0.75);
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.32rem 0.75rem;
+  margin-bottom: 0.65rem;
+  border-radius: 999px;
+  background: rgba(200, 240, 0, 0.1);
+  border: 1px solid rgba(200, 240, 0, 0.3);
+  color: #c8f000;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #c8f000;
+  box-shadow: 0 0 8px #c8f000;
+}
+
+.page-heading h1 {
+  margin: 0;
+  font-size: clamp(1.65rem, 2.5vw, 2.15rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.subtitle {
+  margin: 0.35rem 0 0;
+  color: #a0a5ad;
+  font-size: 0.95rem;
+}
+
+.heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.count-pill {
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  background: #1e2226;
+  border: 1px solid #343844;
+  color: #d6dce2;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.btn-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.58rem 1.05rem;
+  border-radius: 12px;
+  border: 1px solid #343844;
+  background: #1e2226;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.btn-refresh:hover:not(:disabled) {
+  border-color: #c8f000;
+  color: #c8f000;
+}
+
+.btn-refresh:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-refresh svg {
+  width: 16px;
+  height: 16px;
+}
+
+.is-spinning {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Status & Loading */
+.status-banner.error {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.9rem 1.1rem;
+  margin: 0 0 1.5rem;
+  border-radius: 14px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.status-banner svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.state-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.75rem;
+  margin-bottom: 1.5rem;
+  border-radius: 18px;
+  background: #1e2226;
+  border: 1px solid #343844;
+  color: #d6dce2;
+  font-weight: 600;
+}
+
+.loader-ring {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(200, 240, 0, 0.22);
+  border-top-color: #c8f000;
+  animation: spin 0.8s linear infinite;
+}
+
+/* Bento Pricing Grid */
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+.plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 1.85rem 1.65rem;
+  border-radius: 22px;
+  background: #1e2226;
+  border: 1.2px solid #343844;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.plan-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(200, 240, 0, 0.45);
+}
+
+/* Featured Olive-Lime Card */
+.plan-card.is-featured {
+  background: linear-gradient(155deg, #47570c 0%, #232c09 100%);
+  border: 1.6px solid #c8f000;
+  box-shadow: 0 14px 36px rgba(200, 240, 0, 0.14);
+}
+
+.popular-badge {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+  background: #c8f000;
+  color: #141619;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  box-shadow: 0 4px 14px rgba(200, 240, 0, 0.35);
+}
+
+.popular-badge svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Card Header */
+.card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.title-cluster {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.tier-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #c8f000;
+}
+
+.plan-card.is-featured .tier-icon {
+  background: rgba(200, 240, 0, 0.16);
+  border-color: rgba(200, 240, 0, 0.38);
+}
+
+.tier-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.card-top h2 {
+  margin: 0;
+  font-size: 1.18rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #ffffff;
+}
+
+.duration-pill {
+  flex-shrink: 0;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #d6dce2;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.plan-card.is-featured .duration-pill {
+  background: rgba(20, 22, 25, 0.38);
+  border-color: rgba(200, 240, 0, 0.32);
+  color: #e5ead7;
+}
+
+/* Price */
+.price-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.9rem;
+}
+
+.price {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+.plan-card.is-featured .price {
+  color: #c8f000;
+}
+
+.price-cycle {
+  color: #a0a5ad;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.plan-card.is-featured .price-cycle {
+  color: #d6dce2;
+}
+
+/* Description */
+.description {
+  margin: 0;
+  color: #a0a5ad;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.plan-card.is-featured .description {
+  color: #e5ead7;
+}
+
+/* Divider & Benefits */
+.card-divider {
+  width: 100%;
+  height: 1px;
+  margin: 1.35rem 0 1.2rem;
+  border: 0;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.plan-card.is-featured .card-divider {
+  background: linear-gradient(90deg, transparent, rgba(200, 240, 0, 0.55), transparent);
+}
+
+.benefits-section h3 {
+  margin: 0 0 0.85rem;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #a0a5ad;
+}
+
+.plan-card.is-featured .benefits-section h3 {
+  color: #d6dce2;
+}
+
+.benefits-section ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.68rem;
+}
+
+.benefits-section li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  color: #e5e9ef;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.check-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #c8f000;
+  color: #141619;
+}
+
+.check-badge svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* Empty State */
+.empty-state {
+  grid-column: 1 / -1;
+  padding: 3rem 1.5rem;
+  text-align: center;
+  border-radius: 20px;
+  background: #1e2226;
+  border: 1px solid #343844;
+  color: #a0a5ad;
+  font-size: 0.98rem;
+}
+
+.empty-state p {
+  margin: 0;
+}
