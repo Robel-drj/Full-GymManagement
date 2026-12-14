@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { Login } from './auth/login';
 import { ownerGuard } from './auth/owner.guard';
 import { Dashboard } from './owner/dashboard/dashboard';
+import { TrainerSchedule } from './trainer/schedule/trainer-schedule';
 import { OwnerLayout } from './owner/layouts/owner-layout';
 import { OwnerPlaceholder } from './owner/layouts/owner-placeholder';
 import { ReceptionDashboard } from './reception/dashboard/reception-dashboard';
@@ -81,6 +82,7 @@ export const routes: Routes = [
       { path: 'posts', component: Trainer },
       { path: 'events', component: Events },
       { path: 'messages', component: TrainerMessages },
+      { path: 'schedule', component: TrainerSchedule },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       { path: 'dashboard', component: TrainerDashboard },
     ],

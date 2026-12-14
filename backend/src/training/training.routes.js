@@ -144,7 +144,95 @@ trainingRouter.post("/events", requirePublisher, async (req, res) => {
     .status(201)
     .json({ event: { ...event, createdByName: req.user.fullName } });
 });
+trainingRouter.get("/schedule", async (req, res) => {
+  const { id, role } = req.user;
 
+  if (role !== "trainer" && role !== "member") {
+    return res
+      .status(403)
+      .json({ message: "Trainer or member access is required." });
+  }
+
+  const { rows: schedule } = await db.query(
+    `WITH gym_date AS (
+       SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Addis_Ababa')::date AS today
+     )
+     SELECT s.id, s.weekday,
+            LEFT(s.starts_at::text, 5) AS "startsAt",
+            LEFT(s.ends_at::text, 5) AS "endsAt",
+            s.description,
+            trainer.full_name AS "trainerName"
+     FROM trainer_weekly_schedules AS s
+     JOIN accounts AS trainer ON trainer.id = s.trainer_id
+     CROSS JOIN gym_date AS d
+     WHERE trainer.role = 'trainer'
+       AND trainer.is_active = TRUE
+       AND (
+         ($2::text = 'trainer' AND s.trainer_id = $1)
+         OR (
+           $2::text = 'member' AND EXISTS (
+             SELECT 1
+             FROM memberships AS m
+             WHERE m.member_id = $1
+               AND m.trainer_id = s.trainer_id
+               AND d.today BETWEEN m.starts_on AND m.expires_on
+           )
+         )
+       )
+     ORDER BY s.weekday, s.starts_at, s.id`,
+    [id, role],
+  );
+
+  res.set("Cache-Control", "no-store").json({ schedule });
+});
+
+trainingRouter.post("/schedule", async (req, res) => {
+  if (req.user.role !== "trainer") {
+    return res
+      .status(403)
+      .json({ message: "Only a trainer can create a schedule." });
+  }
+
+  const { weekday, startsAt, endsAt, description } = req.body ?? {};
+  const details = typeof description === "string" ? description.trim() : "";
+  const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+  if (
+    !Number.isInteger(weekday) ||
+    weekday < 1 ||
+    weekday > 7 ||
+    typeof startsAt !== "string" ||
+    !timePattern.test(startsAt) ||
+    typeof endsAt !== "string" ||
+    !timePattern.test(endsAt) ||
+    endsAt <= startsAt ||
+    !details ||
+    details.length > 500
+  ) {
+    return res.status(400).json({
+      message: "Choose a day, an end time after the start, and a description.",
+    });
+  }
+
+  const {
+    rows: [slot],
+  } = await db.query(
+    `INSERT INTO trainer_weekly_schedules
+       (trainer_id, weekday, starts_at, ends_at, description)
+     VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (trainer_id, weekday, starts_at, ends_at) DO NOTHING
+     RETURNING id`,
+    [req.user.id, weekday, startsAt, endsAt, details],
+  );
+
+  if (!slot) {
+    return res
+      .status(409)
+      .json({ message: "You already have this schedule entry." });
+  }
+
+  res.status(201).json({ id: slot.id });
+});
 trainingRouter.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
 
