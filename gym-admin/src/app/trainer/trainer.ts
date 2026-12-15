@@ -13,6 +13,7 @@ interface TrainingPost {
   videoUrl: string | null;
   authorName: string;
   createdAt: string;
+  imageUrl: string | null;
 }
 
 @Component({
@@ -69,7 +70,7 @@ export class Trainer implements OnInit {
       });
   }
 
-  publishPost(): void {
+  publishPost(mediaInput: HTMLInputElement): void {
     if (this.loading() || this.publishing()) return;
 
     const token = this.auth.token();
@@ -89,7 +90,19 @@ export class Trainer implements OnInit {
       this.error.set('Enter a title and write your post.');
       return;
     }
+const file = mediaInput.files?.[0];
 
+if (file && videoUrl) {
+  this.error.set('Choose either a file or a video link.');
+  return;
+}
+
+const formData = new FormData();
+formData.append('title', title);
+formData.append('body', body);
+
+if (file) formData.append('media', file);
+if (videoUrl) formData.append('videoUrl', videoUrl);
     this.publishing.set(true);
 
     this.http

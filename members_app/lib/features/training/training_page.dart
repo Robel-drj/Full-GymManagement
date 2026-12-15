@@ -772,7 +772,21 @@ class _EditorialWorkoutCard extends StatelessWidget {
               ),
             ),
           ),
-
+if (post.imageUrl case final imageUrl?) ...[
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                imageUrl,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const Text(
+                  'Photo unavailable.',
+                  style: TextStyle(color: Colors.white70),
+                ),
+              ),
+            ),
+          ],
           // Action Footer with Solid Volt Lime Watch Video Button
           if (onWatchVideo != null) ...[
             const SizedBox(height: 14),

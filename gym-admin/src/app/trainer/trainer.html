@@ -11,7 +11,9 @@
           COACHING &amp; PROGRAMMING
         </div>
         <h1>Training hub</h1>
-        <p class="subtitle">Publish workout guidance, form cues, and video demonstrations for members.</p>
+        <p class="subtitle">
+          Publish workout guidance, form cues, and video demonstrations for members.
+        </p>
       </div>
     </header>
 
@@ -37,7 +39,11 @@
 
     <div class="workspace-grid">
       <!-- New Training Post Composer -->
-      <form class="post-panel composer-card" #postForm="ngForm" (ngSubmit)="publishPost()">
+      <form
+        class="post-panel composer-card"
+        #postForm="ngForm"
+        (ngSubmit)="publishPost(mediaInput)"
+      >
         <div class="panel-header">
           <h2>New training post</h2>
           <p class="panel-subtitle">Share workout routines, nutrition tips, or form videos.</p>
@@ -66,7 +72,10 @@
               required
             ></textarea>
           </label>
-
+          <label class="field-group">
+            <span>Upload photo or video (optional, up to 15 MB)</span>
+            <input #mediaInput type="file" accept=".jpg,.jpeg,.png,.webp,.mp4,.mov" />
+          </label>
           <label class="field-group">
             <span>Video link (optional)</span>
             <input
@@ -139,12 +148,14 @@
                   <small class="post-meta">
                     <span class="author-tag">{{ post.authorName }}</span>
                     <span class="dot-sep">·</span>
-                    <time>{{ post.createdAt | date:'dd MMM yyyy, HH:mm':'+0300' }}</time>
+                    <time>{{ post.createdAt | date: 'dd MMM yyyy, HH:mm' : '+0300' }}</time>
                   </small>
                 </div>
 
                 <p class="post-body">{{ post.body }}</p>
-
+@if (post.imageUrl; as imageUrl) {
+  <img class="post-image" [src]="imageUrl" alt="Photo attached to the training post">
+}
                 @if (post.videoUrl; as videoUrl) {
                   <div class="post-footer">
                     <a
