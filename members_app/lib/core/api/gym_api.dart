@@ -41,6 +41,41 @@ Future<List<Map<String, dynamic>>> trainerSchedule(String token) =>
       message is String ? message : 'Could not register your account.',
     );
   }
+  Future<void> changePassword({
+    required String token,
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final response = await http
+        .post(
+          Uri.parse('$_baseUrl/api/member/change-password'),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode({
+            'currentPassword': currentPassword,
+            'newPassword': newPassword,
+          }),
+        )
+        .timeout(const Duration(seconds: 15));
+
+    if (response.statusCode == 204) return;
+
+    Object? data;
+    try {
+      data = jsonDecode(utf8.decode(response.bodyBytes));
+    } on FormatException {
+      throw const GymApiException('Could not change your password. Try again.');
+    }
+
+    final message = data is Map<String, dynamic> ? data['message'] : null;
+    throw GymApiException(
+      message is String
+          ? message
+          : 'Could not change your password. Try again.',
+    );
+  }
   Future<MemberSession> signIn({
     required String phone,
     required String password,
@@ -82,16 +117,20 @@ Future<List<Map<String, dynamic>>> trainerSchedule(String token) =>
       throw const GymApiException('Sign in with a gym member account.');
     }
 
-    final token = data['token'];
+   final token = data['token'];
     final fullName = user['fullName'];
+    final memberPhone = user['phone'];
 
-    if (token is! String || token.isEmpty || fullName is! String) {
+    if (token is! String ||
+        token.isEmpty ||
+        fullName is! String ||
+        memberPhone is! String) {
       throw const GymApiException(
         'The API did not return a complete member session.',
       );
     }
 
-    return MemberSession(token: token, fullName: fullName);
+    return MemberSession(token: token, fullName: fullName, phone: memberPhone);
   }
   Future<Map<String, dynamic>> membership(String token) async {
     final response = await http
@@ -293,6 +332,42 @@ Future<List<Map<String, dynamic>>> trainerSchedule(String token) =>
 
     return data;
   }
+  Future<List<Map<String, dynamic>>> workoutMusic(
+  String token, {
+  required String genre,
+}) async {
+  final uri = Uri.parse('$_baseUrl/api/member/music').replace(
+    queryParameters: {'genre': genre},
+  );
+
+  final response = await http
+      .get(uri, headers: {'Authorization': 'Bearer $token'})
+      .timeout(const Duration(seconds: 20));
+
+  final Object? data;
+  try {
+    data = jsonDecode(utf8.decode(response.bodyBytes));
+  } on FormatException {
+    throw const GymApiException(
+      'The music API returned an unexpected response.',
+    );
+  }
+
+  if (response.statusCode != 200) {
+    final message = data is Map<String, dynamic> ? data['message'] : null;
+    throw GymApiException(
+      message is String ? message : 'Could not load workout music.',
+    );
+  }
+
+  if (data is! Map<String, dynamic> || data['videos'] is! List) {
+    throw const GymApiException(
+      'The music API returned an unexpected response.',
+    );
+  }
+
+  return (data['videos'] as List).cast<Map<String, dynamic>>();
+}
   Future<Map<String, dynamic>> createCheckout({
     required String token,
     required String planId,
@@ -340,10 +415,15 @@ Future<List<Map<String, dynamic>>> trainerSchedule(String token) =>
   }
 }
 class MemberSession {
-  const MemberSession({required this.token, required this.fullName});
+  const MemberSession({
+    required this.token,
+    required this.fullName,
+    String? phone,
+  }) : phone = phone ?? '';
 
   final String token;
   final String fullName;
+  final String phone;
 }
 class GymApiException implements Exception {
   const GymApiException(this.message);

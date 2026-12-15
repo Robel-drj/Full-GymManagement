@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/api/gym_api.dart';
 import 'membership.dart';
 import '../plans/plans_page.dart';
+import '../profile/profile_page.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({
@@ -46,6 +47,32 @@ class _DashboardPageState extends State<DashboardPage> {
 
   void _refresh() {
     setState(() => _request = _fetchMembership());
+  }
+
+  Future<void> _openProfile() async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ProfilePage(api: widget.api, session: widget.session),
+      ),
+    );
+
+    if (changed == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: _cardSurface,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: _voltLime, width: 1.1),
+          ),
+          content: const Text(
+            'Password changed. Sign in with your new password.',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+          ),
+        ),
+      );
+      widget.onSignOut();
+    }
   }
 
   /// Estimates progress ratio (0.0 - 1.0) from ISO or parseable date strings if available,
@@ -168,19 +195,36 @@ class _DashboardPageState extends State<DashboardPage> {
             icon: const Icon(
               Icons.refresh_rounded,
               color: Colors.white,
-              size: 22,
+              size: 21,
             ),
             tooltip: 'Refresh membership',
           ),
-          Container(height: 18, width: 1, color: Colors.white24),
+          OutlinedButton.icon(
+            onPressed: _openProfile,
+            style: OutlinedButton.styleFrom(
+              backgroundColor: _cardSurface,
+              foregroundColor: Colors.white,
+              side: const BorderSide(color: _cardBorder),
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              minimumSize: const Size(0, 34),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: const Icon(Icons.person_outline, size: 16, color: _voltLime),
+            label: const Text(
+              'Profile',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+            ),
+          ),
+          const SizedBox(width: 8),
           Padding(
-            padding: const EdgeInsets.only(left: 10, right: 16),
+            padding: const EdgeInsets.only(right: 16),
             child: InkWell(
               onTap: widget.onSignOut,
               borderRadius: BorderRadius.circular(20),
               child: Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
+                  horizontal: 12,
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
@@ -192,12 +236,12 @@ class _DashboardPageState extends State<DashboardPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(Icons.logout_rounded, color: _voltLime, size: 16),
-                    SizedBox(width: 6),
+                    SizedBox(width: 5),
                     Text(
                       'Sign out',
                       style: TextStyle(
                         color: _voltLime,
-                        fontSize: 13,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

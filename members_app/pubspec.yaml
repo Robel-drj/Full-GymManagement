@@ -37,6 +37,8 @@ dependencies:
   http: ^1.7.0
   url_launcher: ^6.3.3
   uuid: ^4.7.0
+  video_player: ^2.11.1
+  youtube_player_iframe: ^6.0.2
 
 dev_dependencies:
   flutter_test:
