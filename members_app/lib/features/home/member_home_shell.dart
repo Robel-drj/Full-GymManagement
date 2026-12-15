@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/api/gym_api.dart';
 import '../dashboard/dashboard_page.dart';
 import '../inbox/inbox_page.dart';
+import '../music/workout_music_page.dart';
 import '../receipts/receipts_page.dart';
 import '../training/training_page.dart';
 
@@ -58,10 +59,14 @@ class _MemberHomeShellState extends State<MemberHomeShell> {
           else
             const SizedBox.shrink(),
           if (_openedTabs.contains(2))
-            InboxPage(api: api, session: session)
+            WorkoutMusicPage(api: api, session: session)
           else
             const SizedBox.shrink(),
           if (_openedTabs.contains(3))
+            InboxPage(api: api, session: session)
+          else
+            const SizedBox.shrink(),
+          if (_openedTabs.contains(4))
             ReceiptsPage(api: api, session: session)
           else
             const SizedBox.shrink(),
@@ -83,7 +88,7 @@ class _MemberHomeShellState extends State<MemberHomeShell> {
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+            padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
             child: Row(
               children: [
                 _NavDotItem(
@@ -101,18 +106,25 @@ class _MemberHomeShellState extends State<MemberHomeShell> {
                   onTap: () => _selectTab(1),
                 ),
                 _NavDotItem(
+                  icon: Icons.music_note_outlined,
+                  selectedIcon: Icons.music_note_rounded,
+                  label: 'Music',
+                  selected: _selectedIndex == 2,
+                  onTap: () => _selectTab(2),
+                ),
+                _NavDotItem(
                   icon: Icons.mail_outline_rounded,
                   selectedIcon: Icons.mail_rounded,
                   label: 'Inbox',
-                  selected: _selectedIndex == 2,
-                  onTap: () => _selectTab(2),
+                  selected: _selectedIndex == 3,
+                  onTap: () => _selectTab(3),
                 ),
                 _NavDotItem(
                   icon: Icons.receipt_long_outlined,
                   selectedIcon: Icons.receipt_long_rounded,
                   label: 'Receipts',
-                  selected: _selectedIndex == 3,
-                  onTap: () => _selectTab(3),
+                  selected: _selectedIndex == 4,
+                  onTap: () => _selectTab(4),
                 ),
               ],
             ),
@@ -154,7 +166,7 @@ class _NavDotItem extends StatelessWidget {
             children: [
               Icon(
                 selected ? selectedIcon : icon,
-                size: 24,
+                size: 23,
                 color: selected ? _voltLime : _inactiveSlate,
               ),
               const SizedBox(height: 5),
@@ -163,7 +175,7 @@ class _NavDotItem extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 11.5,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: selected ? _voltLime : _inactiveSlate,
                 ),

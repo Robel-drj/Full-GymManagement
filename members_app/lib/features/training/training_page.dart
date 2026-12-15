@@ -3,7 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/gym_api.dart';
 import 'training_items.dart';
-
+import 'training_video.dart';
 class TrainingPage extends StatefulWidget {
   const TrainingPage({super.key, required this.api, required this.session});
 
@@ -788,7 +788,10 @@ if (post.imageUrl case final imageUrl?) ...[
             ),
           ],
           // Action Footer with Solid Volt Lime Watch Video Button
-          if (onWatchVideo != null) ...[
+         if (post.videoPlaybackUrl case final playbackUrl?) ...[
+            const SizedBox(height: 14),
+            TrainingVideo(key: ValueKey(playbackUrl), url: playbackUrl),
+          ] else if (onWatchVideo != null) ...[
             const SizedBox(height: 14),
             SizedBox(
               height: 44,
