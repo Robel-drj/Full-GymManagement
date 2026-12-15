@@ -8,6 +8,7 @@ import { membersRouter } from "./members/members.routes.js";
 import { trainingRouter } from "./training/training.routes.js";
 import { messagesRouter } from "./messages/messages.routes.js";
 import { memberPortalRouter } from "./members/member-portal.routes.js";
+
 const app = express();
 const port = Number(process.env.PORT ?? 3001);
 app.use("/api", (req, res, next) => {
@@ -27,6 +28,7 @@ app.use("/api", (req, res, next) => {
 
   next();
 });
+
 app.use(express.json({ limit: "16kb" }));
 app.use("/api/auth", authRouter);
 app.get("/api/health", async (req, res) => {

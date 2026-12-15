@@ -2,7 +2,7 @@ import { randomBytes, scrypt } from "node:crypto";
 import { promisify } from "node:util";
 import { Router } from "express";
 import { db } from "../db.js";
-import { requireAuth } from "../auth/auth.middleware.js";
+import { requireAuth, requireOwner } from "../auth/auth.middleware.js";
 function isUuid(value) {
   return (
     typeof value === "string" &&
@@ -674,6 +674,48 @@ membersRouter.patch(
     res.json({ assignment });
   },
 );
+membersRouter.patch("/:id/password", requireOwner, async (req, res) => {
+  const { id } = req.params;
+  const { newPassword } = req.body ?? {};
+
+  if (!isUuid(id)) {
+    return res.status(400).json({ message: "Invalid member ID." });
+  }
+
+  if (
+    typeof newPassword !== "string" ||
+    newPassword.length < 8 ||
+    newPassword.length > 256
+  ) {
+    return res.status(400).json({
+      message: "Enter a password of 8–256 characters.",
+    });
+  }
+
+  const salt = randomBytes(16).toString("hex");
+  const key = await deriveKey(newPassword, salt, 64);
+  const passwordHash = `${salt}:${key.toString("hex")}`;
+
+  const { rowCount } = await db.query(
+    `WITH changed AS (
+       UPDATE accounts
+       SET password_hash = $1
+       WHERE id = $2 AND role = 'member'
+       RETURNING id
+     ), revoked AS (
+       DELETE FROM account_sessions
+       WHERE account_id IN (SELECT id FROM changed)
+     )
+     SELECT id FROM changed`,
+    [passwordHash, id],
+  );
+
+  if (rowCount === 0) {
+    return res.status(404).json({ message: "Member not found." });
+  }
+
+  return res.status(204).end();
+});
 membersRouter.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
 

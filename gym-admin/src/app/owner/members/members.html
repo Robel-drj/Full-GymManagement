@@ -142,6 +142,88 @@
       </form>
     }
 
+    <!-- Inline Member Password Reset Panel -->
+    @if (passwordMember(); as member) {
+      <form
+        class="panel edit-panel password-panel"
+        #passwordForm="ngForm"
+        (ngSubmit)="resetMemberPassword()"
+      >
+        <div class="panel-header">
+          <div class="section-title-row">
+            <h2>Reset password for {{ member.fullName }}</h2>
+            <span class="edit-badge security-badge">SECURITY RESET</span>
+          </div>
+          <p class="panel-subtitle">
+            This will sign the member out of their existing sessions.
+          </p>
+        </div>
+
+        <fieldset class="reset-fieldset" [disabled]="resettingPassword()">
+          <div class="edit-grid">
+            <label class="field-group">
+              <span>New password</span>
+              <input
+                type="password"
+                name="newMemberPassword"
+                [(ngModel)]="newMemberPassword"
+                autocomplete="new-password"
+                placeholder="8–256 characters"
+                required
+                minlength="8"
+                maxlength="256"
+              />
+            </label>
+
+            <label class="field-group">
+              <span>Confirm new password</span>
+              <input
+                type="password"
+                name="confirmMemberPassword"
+                [(ngModel)]="confirmMemberPassword"
+                autocomplete="new-password"
+                placeholder="Re-enter new password"
+                required
+              />
+            </label>
+
+            <div class="edit-actions">
+              <button
+                type="submit"
+                class="btn-primary"
+                [disabled]="passwordForm.invalid"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+                <span>{{ resettingPassword() ? 'Resetting…' : 'Save new password' }}</span>
+              </button>
+
+              <button
+                type="button"
+                class="btn-cancel"
+                (click)="closePasswordReset()"
+              >
+                <span>Cancel</span>
+              </button>
+            </div>
+          </div>
+        </fieldset>
+
+        @if (passwordError()) {
+          <p class="error status-banner" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <span>{{ passwordError() }}</span>
+          </p>
+        }
+      </form>
+    }
+
     @if (loading()) {
       <div class="state-card">
         <span class="loader-ring" aria-hidden="true"></span>
@@ -157,6 +239,15 @@
           <line x1="12" y1="16" x2="12.01" y2="16" />
         </svg>
         <span>{{ error() }}</span>
+      </p>
+    }
+
+    @if (passwordNotice()) {
+      <p class="notice status-banner" role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        <span>{{ passwordNotice() }}</span>
       </p>
     }
 
@@ -289,6 +380,25 @@
                               <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                             </svg>
                             <span>Edit member</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            class="table-link btn-action btn-reset-pw"
+                            (click)="openPasswordReset(member)"
+                            [disabled]="resettingPassword()"
+                          >
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2"
+                              aria-hidden="true"
+                            >
+                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            </svg>
+                            <span>Reset password</span>
                           </button>
 
                           <button

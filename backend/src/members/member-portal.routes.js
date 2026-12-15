@@ -1,6 +1,9 @@
 import { Router } from "express";
 import { db } from "../db.js";
 import { requireAuth } from "../auth/auth.middleware.js";
+import { musicRouter } from "../music/music.routes.js";
+import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
 
 export const memberPortalRouter = Router();
 
@@ -11,6 +14,82 @@ memberPortalRouter.use(requireAuth, (req, res, next) => {
 
   res.set("Cache-Control", "no-store");
   next();
+});
+const derivePasswordKey = promisify(scrypt);
+
+memberPortalRouter.post("/change-password", async (req, res) => {
+  const { currentPassword, newPassword } = req.body ?? {};
+
+  if (
+    typeof currentPassword !== "string" ||
+    currentPassword.length === 0 ||
+    currentPassword.length > 256 ||
+    typeof newPassword !== "string" ||
+    newPassword.length < 8 ||
+    newPassword.length > 256
+  ) {
+    return res.status(400).json({
+      message:
+        "Enter your current password and a new password of 8–256 characters.",
+    });
+  }
+
+  if (currentPassword === newPassword) {
+    return res.status(400).json({
+      message: "Choose a new password that differs from your current password.",
+    });
+  }
+
+  const {
+    rows: [account],
+  } = await db.query(
+    `SELECT password_hash FROM accounts WHERE id = $1 AND is_active = TRUE`,
+    [req.user.id],
+  );
+
+  const [salt, savedKey] = account?.password_hash.split(":") ?? [];
+  const savedKeyBuffer = Buffer.from(savedKey ?? "", "hex");
+
+  if (!salt || savedKeyBuffer.length !== 64) {
+    return res.status(401).json({ message: "Sign in again to continue." });
+  }
+
+  const currentKey = await derivePasswordKey(currentPassword, salt, 64);
+
+  if (!timingSafeEqual(currentKey, savedKeyBuffer)) {
+    return res
+      .status(400)
+      .json({ message: "Your current password is incorrect." });
+  }
+
+  const newSalt = randomBytes(16).toString("hex");
+  const newKey = await derivePasswordKey(newPassword, newSalt, 64);
+
+  const { rows } = await db.query(
+    `WITH changed AS (
+       UPDATE accounts
+       SET password_hash = $1
+       WHERE id = $2 AND password_hash = $3 AND is_active = TRUE
+       RETURNING id
+     ), revoked AS (
+       DELETE FROM account_sessions
+       WHERE account_id IN (SELECT id FROM changed)
+     )
+     SELECT id FROM changed`,
+    [
+      `${newSalt}:${newKey.toString("hex")}`,
+      req.user.id,
+      account.password_hash,
+    ],
+  );
+
+  if (rows.length === 0) {
+    return res.status(409).json({
+      message: "Your account changed. Sign in again and retry.",
+    });
+  }
+
+  return res.status(204).end();
 });
 
 memberPortalRouter.get("/membership", async (req, res) => {
@@ -99,7 +178,7 @@ const checkoutFields = `
   status,
   created_at AS "createdAt"
 `;
-
+memberPortalRouter.use("/music", musicRouter);
 memberPortalRouter.get("/plans", async (req, res) => {
   const { rows } = await db.query(`
     SELECT id, name,
@@ -191,6 +270,7 @@ memberPortalRouter.get("/checkout/:id", async (req, res) => {
 
   res.json({ checkout });
 });
+
 memberPortalRouter.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
 

@@ -59,6 +59,35 @@ function parseEventTime(value) {
 
   return new Date(timestamp);
 }
+function trainingPlaybackUrl(videoUrl) {
+  if (!videoUrl) return null;
+
+  let url;
+  try {
+    url = new URL(videoUrl);
+  } catch {
+    return null;
+  }
+
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+  const prefix = `/${cloudName}/video/upload/`;
+
+  if (
+    !cloudName ||
+    url.protocol !== "https:" ||
+    url.hostname !== "res.cloudinary.com" ||
+    !url.pathname.startsWith(prefix) ||
+    !/\.(mp4|mov)$/i.test(url.pathname)
+  ) {
+    return null;
+  }
+
+  url.pathname =
+    `${prefix}vc_h264,ac_aac/` +
+    url.pathname.slice(prefix.length).replace(/\.(mp4|mov)$/i, ".mp4");
+
+  return url.toString();
+}
 
 trainingRouter.get("/posts", async (req, res) => {
   const { rows } = await db.query(`
@@ -70,7 +99,12 @@ trainingRouter.get("/posts", async (req, res) => {
     LIMIT 50
   `);
 
-  res.json({ posts: rows });
+ res.json({
+   posts: rows.map((post) => ({
+     ...post,
+     videoPlaybackUrl: trainingPlaybackUrl(post.videoUrl),
+   })),
+ });
 });
 
 trainingRouter.post(
@@ -131,7 +165,13 @@ trainingRouter.post(
       throw error;
     }
 
-    res.status(201).json({ post: { ...post, authorName: req.user.fullName } });
+   res.status(201).json({
+     post: {
+       ...post,
+       authorName: req.user.fullName,
+       videoPlaybackUrl: trainingPlaybackUrl(post.videoUrl),
+     },
+   });
   },
 );
 

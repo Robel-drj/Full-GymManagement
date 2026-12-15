@@ -14,6 +14,7 @@ interface TrainingPost {
   authorName: string;
   createdAt: string;
   imageUrl: string | null;
+  videoPlaybackUrl: string | null;
 }
 
 @Component({
@@ -106,11 +107,9 @@ if (videoUrl) formData.append('videoUrl', videoUrl);
     this.publishing.set(true);
 
     this.http
-      .post<{ post: TrainingPost }>(
-        this.postsUrl,
-        { title, body, videoUrl },
-        { headers: { Authorization: `Bearer ${token}` } },
-      )
+      .post<{ post: TrainingPost }>(this.postsUrl, formData, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
       .pipe(finalize(() => this.publishing.set(false)))
       .subscribe({
         next: ({ post }) => {
@@ -119,6 +118,7 @@ if (videoUrl) formData.append('videoUrl', videoUrl);
           this.body = '';
           this.videoUrl = '';
           this.notice.set('Post published.');
+          mediaInput.value = '';
         },
         error: (error: HttpErrorResponse) => this.showError(error),
       });
