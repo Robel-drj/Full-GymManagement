@@ -332,13 +332,14 @@ Future<List<Map<String, dynamic>>> trainerSchedule(String token) =>
 
     return data;
   }
-  Future<List<Map<String, dynamic>>> workoutMusic(
-  String token, {
-  required String genre,
-}) async {
-  final uri = Uri.parse('$_baseUrl/api/member/music').replace(
-    queryParameters: {'genre': genre},
-  );
+ Future<({List<Map<String, dynamic>> videos, String? nextPageToken})>
+  workoutMusic(String token, {required String genre, String? pageToken}) async {
+    final uri = Uri.parse('$_baseUrl/api/member/music').replace(
+      queryParameters: {
+        'genre': genre,
+        if (pageToken != null) 'pageToken': pageToken,
+      },
+    );
 
   final response = await http
       .get(uri, headers: {'Authorization': 'Bearer $token'})
@@ -366,7 +367,10 @@ Future<List<Map<String, dynamic>>> trainerSchedule(String token) =>
     );
   }
 
-  return (data['videos'] as List).cast<Map<String, dynamic>>();
+  return (
+      videos: (data['videos'] as List).cast<Map<String, dynamic>>(),
+      nextPageToken: data['nextPageToken'] as String?,
+    );
 }
   Future<Map<String, dynamic>> createCheckout({
     required String token,
@@ -429,4 +433,7 @@ class GymApiException implements Exception {
   const GymApiException(this.message);
 
   final String message;
+
+  @override
+  String toString() => 'GymApiException: $message';
 }

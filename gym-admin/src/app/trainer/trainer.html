@@ -72,10 +72,12 @@
               required
             ></textarea>
           </label>
+
           <label class="field-group">
             <span>Upload photo or video (optional, up to 15 MB)</span>
             <input #mediaInput type="file" accept=".jpg,.jpeg,.png,.webp,.mp4,.mov" />
           </label>
+
           <label class="field-group">
             <span>Video link (optional)</span>
             <input
@@ -153,10 +155,25 @@
                 </div>
 
                 <p class="post-body">{{ post.body }}</p>
-@if (post.imageUrl; as imageUrl) {
-  <img class="post-image" [src]="imageUrl" alt="Photo attached to the training post">
-}
-                @if (post.videoUrl; as videoUrl) {
+
+                @if (post.imageUrl; as imageUrl) {
+                  <img
+                    class="post-image"
+                    [src]="imageUrl"
+                    alt="Photo attached to the training post"
+                  />
+                }
+
+                @if (post.videoPlaybackUrl; as playbackUrl) {
+                  <video
+                    class="post-video"
+                    [src]="playbackUrl"
+                    controls
+                    playsinline
+                    preload="metadata"
+                    [attr.aria-label]="'Training video: ' + post.title"
+                  ></video>
+                } @else if (post.videoUrl; as videoUrl) {
                   <div class="post-footer">
                     <a
                       class="video-link"

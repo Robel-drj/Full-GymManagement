@@ -21,7 +21,16 @@ musicRouter.get("/", async (req, res) => {
     return res.status(400).json({ message: "Choose a supported music genre." });
   }
 
-  const cached = cache.get(genre);
+  const pageToken = req.query.pageToken;
+  if (
+    pageToken !== undefined &&
+    (typeof pageToken !== "string" || pageToken.length > 1024)
+  ) {
+    return res.status(400).json({ message: "Invalid music page token." });
+  }
+
+  const cacheKey = JSON.stringify([genre, pageToken ?? ""]);
+  const cached = cache.get(cacheKey);
 
   if (cached && cached.expiresAt > Date.now()) {
     return res.json(cached.data);
@@ -43,6 +52,9 @@ musicRouter.get("/", async (req, res) => {
     maxResults: "12",
     q: query,
   }).toString();
+  if (pageToken) {
+    url.searchParams.set("pageToken", pageToken);
+  }
 
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
@@ -66,8 +78,15 @@ musicRouter.get("/", async (req, res) => {
       thumbnailUrl: snippet.thumbnails?.medium?.url ?? null,
     }));
 
-    const data = { genre, videos };
-    cache.set(genre, { data, expiresAt: Date.now() + cacheDurationMs });
+    const data = {
+      genre,
+      videos,
+      nextPageToken: result.nextPageToken ?? null,
+    };
+    if (cache.size >= 100) {
+      cache.delete(cache.keys().next().value);
+    }
+    cache.set(cacheKey, { data, expiresAt: Date.now() + cacheDurationMs });
 
     return res.json(data);
   } catch {

@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../../core/api/gym_api.dart';
-
+typedef MusicPage = ({
+  List<Map<String, dynamic>> videos,
+  String? nextPageToken,
+});
 class WorkoutMusicPage extends StatefulWidget {
   const WorkoutMusicPage({
     super.key,
@@ -34,7 +37,9 @@ class _WorkoutMusicPageState extends State<WorkoutMusicPage> {
   static const Color _textMuted = Color(0xFFA0A5AD);
 
   String _genre = 'phonk';
-  late Future<List> _videos;
+  late Future<MusicPage> _videos;
+  bool _loadingMore = false;
+  String? _loadMoreError;
 
   late final YoutubePlayerController _playerController;
   String? _activeVideoId;
@@ -76,8 +81,52 @@ class _WorkoutMusicPageState extends State<WorkoutMusicPage> {
     _playerController.close();
     super.dispose();
   }
+Future<void> _loadMore(MusicPage current) async {
+    final token = current.nextPageToken;
+    if (_loadingMore || token == null) return;
 
-  Future <List> _loadVideos() {
+    final genre = _genre;
+    final previousRequest = _videos;
+
+    setState(() {
+      _loadingMore = true;
+      _loadMoreError = null;
+    });
+
+    try {
+      final next = await widget.api.workoutMusic(
+        widget.session.token,
+        genre: genre,
+        pageToken: token,
+      );
+
+      if (!mounted || !identical(_videos, previousRequest)) return;
+
+      final seen = current.videos.map((video) => video['videoId']).toSet();
+      final combined = [
+        ...current.videos,
+        ...next.videos.where((video) => seen.add(video['videoId'])),
+      ];
+
+      setState(() {
+        _videos = Future.value((
+          videos: combined,
+          nextPageToken: next.nextPageToken == token
+              ? null
+              : next.nextPageToken,
+        ));
+        _loadingMore = false;
+      });
+    } on Exception {
+      if (!mounted || !identical(_videos, previousRequest)) return;
+
+      setState(() {
+        _loadingMore = false;
+        _loadMoreError = 'Could not load more tracks. Try again.';
+      });
+    }
+  }
+ Future<MusicPage> _loadVideos() {
     return widget.api.workoutMusic(widget.session.token, genre: _genre);
   }
 
@@ -87,6 +136,8 @@ class _WorkoutMusicPageState extends State<WorkoutMusicPage> {
     setState(() {
       _genre = genre;
       _videos = _loadVideos();
+      _loadingMore = false;
+      _loadMoreError = null;
     });
   }
 
@@ -222,8 +273,12 @@ class _WorkoutMusicPageState extends State<WorkoutMusicPage> {
                           border: Border.all(color: _cardBorder),
                         ),
                         child: IconButton(
-                          onPressed: () {
-                            setState(() => _videos = _loadVideos());
+                         onPressed: () {
+                            setState(() {
+                              _videos = _loadVideos();
+                              _loadingMore = false;
+                              _loadMoreError = null;
+                            });
                           },
                           padding: EdgeInsets.zero,
                           icon: const Icon(
@@ -283,7 +338,7 @@ class _WorkoutMusicPageState extends State<WorkoutMusicPage> {
 
                 // 3. Featured Hero Track + Compact Track Queue
                 Expanded(
-                  child: FutureBuilder<List>(
+                child: FutureBuilder<MusicPage>(
                     future: _videos,
                     builder: (context, snapshot) {
                       if (snapshot.connectionState != ConnectionState.done) {
@@ -353,7 +408,35 @@ class _WorkoutMusicPageState extends State<WorkoutMusicPage> {
                         );
                       }
 
-                      final videos = snapshot.data!;
+                      final page = snapshot.data!;
+                      final videos = page.videos;
+                      final canLoadMore = page.nextPageToken != null;
+
+                      final loadMoreFooter = Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_loadMoreError case final message?)
+                              Text(
+                                message,
+                                style: const TextStyle(color: Colors.redAccent),
+                              ),
+                            OutlinedButton(
+                              onPressed: _loadingMore
+                                  ? null
+                                  : () => _loadMore(page),
+                              child: Text(
+                                _loadingMore ? 'Loading…' : 'Load more',
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+
+                      if (videos.isEmpty && canLoadMore) {
+                        return Center(child: loadMoreFooter);
+                      }
                       if (videos.isEmpty) {
                         return Center(
                           child: Padding(
@@ -463,6 +546,7 @@ class _WorkoutMusicPageState extends State<WorkoutMusicPage> {
                                   ),
                                 ],
                               ],
+                               if (canLoadMore) loadMoreFooter,
                             ],
                           ),
                         ),
