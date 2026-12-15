@@ -1,6 +1,11 @@
 import { Router } from "express";
 import { db } from "../db.js";
 import { requireAuth } from "../auth/auth.middleware.js";
+import {
+  receiveTrainingMedia,
+  uploadTrainingMedia,
+  removeTrainingMedia,
+} from "./training-media.js";
 
 export const trainingRouter = Router();
 
@@ -57,7 +62,7 @@ function parseEventTime(value) {
 
 trainingRouter.get("/posts", async (req, res) => {
   const { rows } = await db.query(`
-    SELECT p.id, p.title, p.body, p.video_url AS "videoUrl",
+    SELECT p.id, p.title, p.body, p.video_url AS "videoUrl",p.image_url AS "imageUrl",
            p.created_at AS "createdAt", a.full_name AS "authorName"
     FROM trainer_posts AS p
     JOIN accounts AS a ON a.id = p.author_id
@@ -68,33 +73,67 @@ trainingRouter.get("/posts", async (req, res) => {
   res.json({ posts: rows });
 });
 
-trainingRouter.post("/posts", requirePublisher, async (req, res) => {
-  const title = readText(req.body?.title);
-  const body = readText(req.body?.body);
-  const videoUrl = readText(req.body?.videoUrl);
+trainingRouter.post(
+  "/posts",
+  requirePublisher,
+  receiveTrainingMedia,
+  async (req, res) => {
+    const title = readText(req.body?.title);
+    const body = readText(req.body?.body);
+    const videoLink = readText(req.body?.videoUrl);
 
-  if (!title || title.length > 120 || !body || body.length > 4000) {
-    return res.status(400).json({
-      message:
-        "Enter a title of up to 120 characters and a post of up to 4,000 characters.",
-    });
-  }
+    if (!title || title.length > 120 || !body || body.length > 4000) {
+      return res.status(400).json({
+        message:
+          "Enter a title of up to 120 characters and a post of up to 4,000 characters.",
+      });
+    }
 
-  if (videoUrl && (videoUrl.length > 2000 || !isHttpsUrl(videoUrl))) {
-    return res.status(400).json({ message: "Enter a valid HTTPS video link." });
-  }
+    if (videoLink && (videoLink.length > 2000 || !isHttpsUrl(videoLink))) {
+      return res
+        .status(400)
+        .json({ message: "Enter a valid HTTPS video link." });
+    }
 
-  const {
-    rows: [post],
-  } = await db.query(
-    `INSERT INTO trainer_posts (author_id, title, body, video_url)
-     VALUES ($1, $2, $3, $4)
-     RETURNING id, title, body, video_url AS "videoUrl", created_at AS "createdAt"`,
-    [req.user.id, title, body, videoUrl || null],
-  );
+    if (req.file && videoLink) {
+      return res.status(400).json({
+        message: "Choose either a file or a video link.",
+      });
+    }
 
-  res.status(201).json({ post: { ...post, authorName: req.user.fullName } });
-});
+    const asset = req.file ? await uploadTrainingMedia(req.file) : null;
+    const imageUrl = asset?.resourceType === "image" ? asset.url : null;
+    const videoUrl =
+      asset?.resourceType === "video" ? asset.url : videoLink || null;
+    let post;
+
+    try {
+      const { rows } = await db.query(
+        `INSERT INTO trainer_posts (author_id, title, body, video_url, image_url)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, title, body,
+                 video_url AS "videoUrl",
+                 image_url AS "imageUrl",
+                 created_at AS "createdAt"`,
+        [req.user.id, title, body, videoUrl, imageUrl],
+      );
+
+      post = rows[0];
+    } catch (error) {
+      if (asset) {
+        await removeTrainingMedia(asset).catch(() => {
+          console.error(
+            "Could not remove unused training media:",
+            asset.publicId,
+          );
+        });
+      }
+      throw error;
+    }
+
+    res.status(201).json({ post: { ...post, authorName: req.user.fullName } });
+  },
+);
 
 trainingRouter.get("/events", async (req, res) => {
   const { rows } = await db.query(`

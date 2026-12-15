@@ -4,15 +4,18 @@ class TrainingPost {
     required this.body,
     required this.authorName,
     required this.videoUrl,
+    this.imageUrl,
+    
   });
 
   final String title;
   final String body;
   final String? authorName;
   final String? videoUrl;
-
+final String? imageUrl;
   factory TrainingPost.fromJson(Map<String, dynamic> json) {
     return TrainingPost(
+      imageUrl: json['imageUrl'] as String?,
       title: json['title'] as String,
       body: json['body'] as String,
       authorName: json['authorName'] as String?,

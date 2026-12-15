@@ -17,7 +17,7 @@ import { ReceptionLayout } from './reception/layout/reception-layout';
 import { PackageSale } from './reception/packkage-sale/package-sale';
 import { trainerGuard } from './auth/trainer.guard';
 import { Trainer } from './trainer/trainer';
-import { TrainerLayout } from './trainer/trainer-layout';
+import { TrainerLayout } from './trainer/layout/trainer-layout';
 import { Events } from './trainer/events/events';
 import { TrainerMessages } from './trainer/messages/trainer-messages';
 import { TrainerDashboard } from './trainer/dashboard/trainer-dashboard';
