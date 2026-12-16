@@ -332,14 +332,25 @@ Future<List<Map<String, dynamic>>> trainerSchedule(String token) =>
 
     return data;
   }
- Future<({List<Map<String, dynamic>> videos, String? nextPageToken})>
-  workoutMusic(String token, {required String genre, String? pageToken}) async {
+
+Future<({List<Map<String, dynamic>> videos, String? nextPageToken})>
+  workoutMusic(
+    String token, {
+    required String genre,
+    String? pageToken,
+    bool refresh = false,
+  }) async {
     final uri = Uri.parse('$_baseUrl/api/member/music').replace(
       queryParameters: {
         'genre': genre,
         if (pageToken != null) 'pageToken': pageToken,
+        if (refresh) 'refresh': 'true',
       },
     );
+
+    // Keep the rest of your existing method unchanged:
+    // HTTP request, response validation and return statement.
+
 
   final response = await http
       .get(uri, headers: {'Authorization': 'Bearer $token'})
